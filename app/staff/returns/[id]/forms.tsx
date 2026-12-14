@@ -1,0 +1,84 @@
+"use client";
+
+import { useActionState } from "react";
+import type { Inspection, ReturnStatus } from "@/lib/domain/types";
+import { FieldError, FormMessage } from "../../../_components/FormMessage";
+import { emptyState } from "../../../_lib/form-state";
+import { addNote, changeStatus, saveInspection } from "./actions";
+
+const BUTTON_LABELS: Partial<Record<ReturnStatus, string>> = {
+  Approved: "Approve",
+  Rejected: "Reject",
+  Escalated: "Escalate to administrator",
+  Received: "Mark items received",
+  Closed: "Close request",
+};
+
+export function StatusForm({ id, next, needsReason }: { id: number; next: ReturnStatus[]; needsReason: boolean }) {
+  const [state, formAction, pending] = useActionState(changeStatus.bind(null, id), emptyState);
+  return (
+    <form action={formAction} className="stack">
+      <FormMessage state={state} />
+      {needsReason && next.length > 0 && (
+        <>
+          <label htmlFor="reason">Reason or note for this decision</label>
+          <textarea id="reason" name="reason" rows={2} defaultValue={state.values?.reason} />
+          <FieldError state={state} name="reason" />
+        </>
+      )}
+      <div className="buttons">
+        {next.map((to) => (
+          <button key={to} type="submit" name="to" value={to} disabled={pending} className={to === "Rejected" ? "danger" : undefined}>
+            {BUTTON_LABELS[to] ?? to}
+          </button>
+        ))}
+      </div>
+    </form>
+  );
+}
+
+export function InspectionForm({
+  id,
+  lines,
+}: {
+  id: number;
+  lines: { id: number; product: string; quantity: number; inspection: Inspection | null }[];
+}) {
+  const [state, formAction, pending] = useActionState(saveInspection.bind(null, id), emptyState);
+  return (
+    <form action={formAction} className="stack">
+      <FormMessage state={state} />
+      {lines.map((line) => (
+        <fieldset key={line.id}>
+          <legend>
+            {line.quantity} × {line.product}
+          </legend>
+          <label className="check">
+            <input type="radio" name={`result-${line.id}`} value="resellable" required /> Resellable
+          </label>
+          <label className="check">
+            <input type="radio" name={`result-${line.id}`} value="damaged" /> Damaged
+          </label>
+        </fieldset>
+      ))}
+      <button type="submit" disabled={pending}>
+        Save inspection
+      </button>
+    </form>
+  );
+}
+
+export function NoteForm({ id }: { id: number }) {
+  const [state, formAction, pending] = useActionState(addNote.bind(null, id), emptyState);
+  return (
+    <form action={formAction} className="stack">
+      <FormMessage state={state} />
+      <label htmlFor="text">New internal note</label>
+      <textarea id="text" name="text" rows={2} defaultValue={state.values?.text} />
+      <FieldError state={state} name="text" />
+      <button type="submit" disabled={pending}>
+        Add note
+      </button>
+    </form>
+  );
+}
