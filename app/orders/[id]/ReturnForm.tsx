@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { startTransition, useActionState, useState } from "react";
 import { OUTCOMES, REASON_CATEGORIES, REASON_LABELS } from "@/lib/domain/types";
 import { FieldError, FormMessage } from "../../_components/FormMessage";
 import { emptyState } from "../../_lib/form-state";
@@ -21,8 +21,16 @@ export default function ReturnForm({ orderId, lines, canReturn }: { orderId: num
       setFields((current) => ({ ...current, [name]: e.target.value })),
   });
 
+  // Not <form action={...}>: React 19 resets the form after an action, which emptied
+  // the reason dropdown whenever the server refused a request (docs/bugs.md).
+  const submit = (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const formData = new FormData(e.currentTarget);
+    startTransition(() => formAction(formData));
+  };
+
   return (
-    <form action={formAction} className="stack" noValidate>
+    <form onSubmit={submit} className="stack" noValidate>
       <FormMessage state={state} />
 
       <fieldset>
