@@ -17,18 +17,18 @@ const BUTTON_LABELS: Partial<Record<ReturnStatus, string>> = {
 export function StatusForm({ id, next, needsReason }: { id: number; next: ReturnStatus[]; needsReason: boolean }) {
   const [state, formAction, pending] = useActionState(changeStatus.bind(null, id), emptyState);
   return (
-    <form action={formAction} className="stack">
+    <form action={formAction} className="form-group-gap">
       <FormMessage state={state} />
       {needsReason && next.length > 0 && (
         <>
-          <label htmlFor="reason">Reason or note for this decision</label>
-          <textarea id="reason" name="reason" {...fieldProps(state, "reason")} rows={2} defaultValue={state.values?.reason} />
+          <label className="d-block mt-2 mb-1" htmlFor="reason">Reason or note for this decision</label>
+          <textarea id="reason" name="reason" className="form-control width-full" {...fieldProps(state, "reason")} rows={2} defaultValue={state.values?.reason} />
           <FieldError state={state} name="reason" />
         </>
       )}
-      <div className="buttons">
+      <div className="d-flex flex-wrap" style={{ gap: 8 }}>
         {next.map((to) => (
-          <button key={to} type="submit" name="to" value={to} disabled={pending} className={to === "Rejected" ? "danger" : undefined}>
+          <button key={to} type="submit" name="to" value={to} disabled={pending} className={`btn ${to === "Rejected" ? "btn-danger" : "btn-primary"}`}>
             {BUTTON_LABELS[to] ?? to}
           </button>
         ))}
@@ -46,14 +46,14 @@ export function InspectionForm({
 }) {
   const [state, formAction, pending] = useActionState(saveInspection.bind(null, id), emptyState);
   return (
-    <form action={formAction} className="stack">
+    <form action={formAction} className="form-group-gap">
       <FormMessage state={state} />
       {lines.map((line) => (
-        <fieldset key={line.id}>
-          <legend>
+        <fieldset key={line.id} className="border-0">
+          <legend className="text-bold">
             {line.quantity} × {line.product}
           </legend>
-          <label className="check">
+          <label className="d-block text-normal">
             <input
               type="radio"
               name={`result-${line.id}`}
@@ -63,7 +63,7 @@ export function InspectionForm({
             />{" "}
             Resellable
           </label>
-          <label className="check">
+          <label className="d-block text-normal">
             <input
               type="radio"
               name={`result-${line.id}`}
@@ -74,7 +74,7 @@ export function InspectionForm({
           </label>
         </fieldset>
       ))}
-      <button type="submit" disabled={pending}>
+      <button type="submit" className="btn btn-primary" disabled={pending}>
         Save inspection
       </button>
     </form>
@@ -84,12 +84,12 @@ export function InspectionForm({
 export function NoteForm({ id }: { id: number }) {
   const [state, formAction, pending] = useActionState(addNote.bind(null, id), emptyState);
   return (
-    <form action={formAction} className="stack">
+    <form action={formAction} className="form-group-gap">
       <FormMessage state={state} />
-      <label htmlFor="text">New internal note</label>
-      <textarea id="text" name="text" {...fieldProps(state, "text")} rows={2} defaultValue={state.values?.text} />
+      <label className="d-block mt-2 mb-1" htmlFor="text">New internal note</label>
+      <textarea id="text" name="text" className="form-control width-full" {...fieldProps(state, "text")} rows={2} defaultValue={state.values?.text} />
       <FieldError state={state} name="text" />
-      <button type="submit" disabled={pending}>
+      <button type="submit" className="btn" disabled={pending}>
         Add note
       </button>
     </form>

@@ -32,28 +32,31 @@ export default function ReturnForm({ orderId, lines, canReturn }: { orderId: num
   };
 
   return (
-    <form action={formAction} onSubmit={submit} className="stack" noValidate>
+    <form action={formAction} onSubmit={submit} className="form-group-gap" noValidate>
       <FormMessage state={state} />
 
-      <fieldset>
-        <legend>Which items, and how many?</legend>
+      <fieldset className="Box">
+        <legend className="sr-only">Which items, and how many?</legend>
+        <div className="Box-header text-bold" aria-hidden="true">
+          Which items, and how many?
+        </div>
         {lines.map((line) => (
-          <div key={line.id} className="item-row">
-            <label htmlFor={`qty-${line.id}`}>
+          <div key={line.id} className="Box-row d-flex flex-items-center flex-justify-between">
+            <label className="d-block mt-2 mb-1" htmlFor={`qty-${line.id}`}>
               {line.product}
-              <span className="muted">
+              <span className="d-block text-gray text-small text-normal">
                 {" "}
                 ordered {line.quantity}, can still return {line.remaining}
               </span>
             </label>
-            <input {...bind(`qty-${line.id}`)} {...fieldProps(state, "lines")} type="number" min={0} placeholder="0" disabled={line.remaining === 0} />
+            <input {...bind(`qty-${line.id}`)} {...fieldProps(state, "lines")} className="form-control qty" type="number" min={0} placeholder="0" disabled={line.remaining === 0} />
           </div>
         ))}
-        <FieldError state={state} name="lines" />
-      </fieldset>
+        </fieldset>
+      <FieldError state={state} name="lines" />
 
-      <label htmlFor="reasonCategory">Reason</label>
-      <select {...bind("reasonCategory")}>
+      <label className="d-block mt-2 mb-1" htmlFor="reasonCategory">Reason</label>
+      <select {...bind("reasonCategory")} className="form-select">
         <option value="">Choose a reason</option>
         {REASON_CATEGORIES.map((category) => (
           <option key={category} value={category}>
@@ -63,12 +66,12 @@ export default function ReturnForm({ orderId, lines, canReturn }: { orderId: num
       </select>
       <FieldError state={state} name="reasonCategory" />
 
-      <label htmlFor="reason">Tell us more</label>
-      <textarea {...bind("reason")} rows={3} />
+      <label className="d-block mt-2 mb-1" htmlFor="reason">Tell us more</label>
+      <textarea {...bind("reason")} className="form-control width-full" rows={3} />
       <FieldError state={state} name="reason" />
 
-      <label htmlFor="outcome">What would you like?</label>
-      <select {...bind("outcome")}>
+      <label className="d-block mt-2 mb-1" htmlFor="outcome">What would you like?</label>
+      <select {...bind("outcome")} className="form-select">
         {OUTCOMES.map((outcome) => (
           <option key={outcome} value={outcome}>
             {outcome === "refund" ? "Refund" : "Exchange"}
@@ -76,19 +79,19 @@ export default function ReturnForm({ orderId, lines, canReturn }: { orderId: num
         ))}
       </select>
 
-      <label className="check">
-        <input type="checkbox" name="special" checked={special} onChange={(e) => setSpecial(e.target.checked)} />
+      <label className="d-block text-normal py-2">
+        <input type="checkbox" name="special" checked={special} onChange={(e) => setSpecial(e.target.checked)} />{" "}
         Ask for a special review (something unusual happened)
       </label>
       {special && (
         <>
-          <label htmlFor="explanation">What happened?</label>
-          <textarea {...bind("explanation")} rows={3} />
+          <label className="d-block mt-2 mb-1" htmlFor="explanation">What happened?</label>
+          <textarea {...bind("explanation")} className="form-control width-full" rows={3} />
           <FieldError state={state} name="explanation" />
         </>
       )}
 
-      <button type="submit" disabled={pending}>
+      <button type="submit" className="btn btn-primary" disabled={pending}>
         {pending ? "Sending…" : special ? "Ask for special review" : canReturn ? "Start return" : "Try to start a return"}
       </button>
     </form>

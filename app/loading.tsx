@@ -1,6 +1,6 @@
 export default function Loading() {
   return (
-    <p className="card" role="status">
+    <p className="blankslate" role="status">
       Loading…
     </p>
   );

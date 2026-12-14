@@ -97,5 +97,9 @@ GitHub Actions runs all of them on every pull request.
 
 ## Sources
 
+The interface uses [Primer CSS](https://github.com/primer/css) 14.0.0 (December 2019, MIT licence),
+GitHub's own design system. No GitHub logos or artwork are used.
+
+
 Built from the SFWE475 lecture notes and labs (weeks 1–9) and my SRS. The code and documents were
 written with the help of Claude Code (an AI coding assistant).

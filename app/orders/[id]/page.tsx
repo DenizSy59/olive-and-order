@@ -4,7 +4,7 @@ import { getViewer } from "@/lib/auth/session";
 import { IdSchema } from "@/lib/schemas";
 import { formatDate } from "@/lib/domain/eligibility";
 import { getOrderForViewer } from "@/lib/services/orders";
-import { Problem, StatusBadge } from "../../_components/ui";
+import { PageHead, Panel, Problem, StatusBadge } from "../../_components/ui";
 import { load } from "../../_lib/load";
 import ReturnForm from "./ReturnForm";
 
@@ -23,42 +23,42 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
 
   return (
     <>
-      <div className="card">
-        <h1>Order {order.id}</h1>
-        <p>Placed {formatDate(order.orderDate)}.</p>
-        {order.canReturn ? (
-          <p className="notice">
-            {order.specialApproved
-              ? "A special review was approved for this order, so you can return items."
-              : `You can return items until ${formatDate(order.lastReturnDay)}.`}
-          </p>
-        ) : (
-          <p className="warning">{order.windowMessage} You can still ask for a special review.</p>
-        )}
-      </div>
+      <PageHead title={`Order ${order.id}`} />
+      <p>Placed {formatDate(order.orderDate)}.</p>
+      {order.canReturn ? (
+        <p className="flash flash-success notice mb-3">
+          {order.specialApproved
+            ? "A special review was approved for this order, so you can return items."
+            : `You can return items until ${formatDate(order.lastReturnDay)}.`}
+        </p>
+      ) : (
+        <p className="flash flash-warn warning mb-3">{order.windowMessage} You can still ask for a special review.</p>
+      )}
 
       {order.returns.length > 0 && (
-        <div className="card">
-          <h2>Your return requests</h2>
-          <ul className="list">
+        <Panel title="Your return requests">
+          <ul className="list-style-none">
             {order.returns.map((r) => (
-              <li key={r.id}>
-                <Link href={`/returns/${r.id}`}>Return {r.id}</Link>
+              <li key={r.id} className="Box-row d-flex flex-justify-between flex-items-center">
+                <Link href={`/returns/${r.id}`} className="text-bold">
+                  Return {r.id}
+                </Link>
                 <StatusBadge status={r.status} />
               </li>
             ))}
           </ul>
-        </div>
+        </Panel>
       )}
 
-      <div className="card">
-        <h2>Start a return</h2>
-        {anythingLeft ? (
-          <ReturnForm orderId={order.id} lines={order.lines} canReturn={order.canReturn} />
-        ) : (
-          <p>Every item of this order is already in a return request.</p>
-        )}
-      </div>
+      <Panel title="Start a return">
+        <div className="Box-body">
+          {anythingLeft ? (
+            <ReturnForm orderId={order.id} lines={order.lines} canReturn={order.canReturn} />
+          ) : (
+            <p>Every item of this order is already in a return request.</p>
+          )}
+        </div>
+      </Panel>
     </>
   );
 }

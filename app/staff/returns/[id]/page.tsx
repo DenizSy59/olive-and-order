@@ -5,7 +5,7 @@ import { IdSchema } from "@/lib/schemas";
 import { formatDate } from "@/lib/domain/eligibility";
 import { nextStatuses } from "@/lib/domain/status";
 import { getStaffView } from "@/lib/services/returns";
-import { Problem, StatusBadge } from "../../../_components/ui";
+import { PageHead, Panel, Problem, SpecialLabel, StatusBadge } from "../../../_components/ui";
 import { formatDateTime } from "../../../_lib/format";
 import { load } from "../../../_lib/load";
 import { InspectionForm, NoteForm, StatusForm } from "./forms";
@@ -32,84 +32,83 @@ export default async function StaffReturnPage({ params }: { params: Promise<{ id
       <p>
         <Link href="/staff">← Back to the queue</Link>
       </p>
-      <div className="card">
-        <h1>Return {view.id}</h1>
-        <p>
-          <StatusBadge status={view.status} />
-          {view.isSpecialCase && <span className="badge badge-escalated">Special case</span>}
-        </p>
-        <p>
+      <PageHead title={`Return ${view.id}`} />
+      <p>
+        <StatusBadge status={view.status} />
+        {view.isSpecialCase && <SpecialLabel />}
+        <span className="text-gray ml-2">
           {view.customerName}, order {view.orderId} placed {formatDate(view.orderDate)}. Wants: {view.outcome}.
-        </p>
-        <p>
-          Reason: {view.reasonLabel}. {view.reason}
-        </p>
-        {view.customerExplanation && <p className="warning">Customer explains: {view.customerExplanation}</p>}
-        <h2>Items</h2>
-        <ul>
+        </span>
+      </p>
+
+      <Panel title="Items">
+        <ul className="list-style-none">
           {view.lines.map((line) => (
-            <li key={line.id}>
+            <li key={line.id} className="Box-row">
               {line.quantity} × {line.product}
               {line.inspection && <strong> ({line.inspection})</strong>}
             </li>
           ))}
         </ul>
-      </div>
+        <div className="Box-footer">
+          Reason: {view.reasonLabel}. {view.reason}
+        </div>
+      </Panel>
+      {view.customerExplanation && (
+        <p className="flash flash-warn warning mb-3">Customer explains: {view.customerExplanation}</p>
+      )}
 
-      <div className="card">
-        <h2>Next step</h2>
-        {next.length === 0 && !canInspect && <p>Nothing for your role to do at this status.</p>}
-        {/* kept mounted so the success message stays after the buttons change */}
-        <StatusForm id={view.id} next={next} needsReason={view.isSpecialCase && (role === "support" || role === "admin")} />
-        {canInspect && <InspectionForm id={view.id} lines={view.lines} />}
-      </div>
+      <Panel title="Next step">
+        <div className="Box-body">
+          {next.length === 0 && !canInspect && <p className="mb-0">Nothing for your role to do at this status.</p>}
+          {/* kept mounted so the success message stays after the buttons change */}
+          <StatusForm id={view.id} next={next} needsReason={view.isSpecialCase && (role === "support" || role === "admin")} />
+          {canInspect && <InspectionForm id={view.id} lines={view.lines} />}
+        </div>
+      </Panel>
 
       {view.decisions.length > 0 && (
-        <div className="card">
-          <h2>Special case decisions</h2>
-          <ul>
+        <Panel title="Special case decisions">
+          <ul className="list-style-none">
             {view.decisions.map((d) => (
-              <li key={d.id}>
+              <li key={d.id} className="Box-row">
                 <strong>{d.decision}</strong> by {d.decidedBy}, {formatDateTime(d.createdAt)}: {d.reason}
               </li>
             ))}
           </ul>
-        </div>
+        </Panel>
       )}
 
-      <div className="card">
-        <h2>Internal notes</h2>
-        <p className="muted">Customers never see these.</p>
-        {view.notes.length === 0 ? (
-          <p>No notes yet.</p>
-        ) : (
-          <ul>
-            {view.notes.map((note) => (
-              <li key={note.id}>
-                {note.text}{" "}
-                <span className="muted">
-                  ({note.author}, {formatDateTime(note.createdAt)})
-                </span>
-              </li>
-            ))}
-          </ul>
-        )}
-        {role === "support" && <NoteForm id={view.id} />}
-      </div>
-
-      <div className="card">
-        <h2>History</h2>
-        <ol className="timeline">
-          {view.history.map((step) => (
-            <li key={step.id}>
-              <StatusBadge status={step.to} />{" "}
-              <span className="muted">
-                {step.changedBy}, {formatDateTime(step.changedAt)}
-              </span>
-            </li>
+      <Panel title="Internal notes">
+        <div className="Box-body">
+          <p className="text-gray">Customers never see these.</p>
+          {view.notes.length === 0 && <p>No notes yet.</p>}
+          {view.notes.map((note) => (
+            <div key={note.id} className="Box mb-2">
+              <div className="Box-header py-2 text-gray text-small">
+                <strong className="text-gray-dark">{note.author}</strong> commented on {formatDateTime(note.createdAt)}
+              </div>
+              <div className="Box-body py-2">{note.text}</div>
+            </div>
           ))}
-        </ol>
-      </div>
+          {role === "support" && <NoteForm id={view.id} />}
+        </div>
+      </Panel>
+
+      <h2 className="f4 text-normal mt-4">History</h2>
+      <ol className="list-style-none">
+        {view.history.map((step) => (
+          <li key={step.id} className="TimelineItem">
+            <div className="TimelineItem-badge" aria-hidden="true">
+              •
+            </div>
+            <div className="TimelineItem-body">
+              <strong>{step.changedBy}</strong> <StatusBadge status={step.to} />{" "}
+              <span className="text-gray ml-2">{formatDateTime(step.changedAt)}</span>
+            </div>
+          </li>
+        ))}
+      </ol>
     </>
   );
 }

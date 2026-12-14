@@ -3,7 +3,7 @@ import Link from "next/link";
 import { getViewer } from "@/lib/auth/session";
 import { STATUSES } from "@/lib/domain/types";
 import { listQueue } from "@/lib/services/returns";
-import { Problem, StatusBadge } from "../_components/ui";
+import { PageHead, Problem, SpecialLabel, StatusBadge } from "../_components/ui";
 import { formatDateTime } from "../_lib/format";
 import { load } from "../_lib/load";
 
@@ -21,60 +21,66 @@ export default async function QueuePage({ searchParams }: { searchParams: Promis
   });
 
   return (
-    <div className="card">
-      <h1>Return queue</h1>
-      <nav aria-label="Filter by status" className="filters">
-        <Link href="/staff" aria-current={queue.status ? undefined : "page"}>
+    <>
+      <PageHead title="Return queue" />
+      <nav aria-label="Filter by status" className="subnav">
+        <Link href="/staff" className={`subnav-item ${queue.status ? "" : "selected"}`} aria-current={queue.status ? undefined : "page"}>
           All
         </Link>
         {STATUSES.map((status) => (
-          <Link key={status} href={href(1, status)} aria-current={queue.status === status ? "page" : undefined}>
+          <Link key={status} href={href(1, status)} className={`subnav-item ${queue.status === status ? "selected" : ""}`} aria-current={queue.status === status ? "page" : undefined}>
             {status}
           </Link>
         ))}
       </nav>
 
       {queue.items.length === 0 ? (
-        <p>No requests here.</p>
+        <div className="blankslate">
+          <p>No requests here.</p>
+        </div>
       ) : (
-        <div className="table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th scope="col">Request</th>
-                <th scope="col">Customer</th>
-                <th scope="col">Order</th>
-                <th scope="col">Status</th>
-                <th scope="col">Created</th>
-              </tr>
-            </thead>
-            <tbody>
-              {queue.items.map((item) => (
-                <tr key={item.id}>
-                  <td>
-                    <Link href={`/staff/returns/${item.id}`}>Return {item.id}</Link>
-                    {item.isSpecialCase && <span className="badge badge-escalated">Special case</span>}
-                  </td>
-                  <td>{item.customerName}</td>
-                  <td>{item.orderId}</td>
-                  <td>
-                    <StatusBadge status={item.status} />
-                  </td>
-                  <td>{formatDateTime(item.createdAt)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+        <div className="Box">
+          <div className="Box-header text-bold">{queue.total} requests</div>
+          <ul className="list-style-none">
+            {queue.items.map((item) => (
+              <li key={item.id} className="Box-row Box-row--hover-gray d-flex flex-justify-between flex-items-start">
+                <div>
+                  <Link href={`/staff/returns/${item.id}`} className="f4 text-bold link-gray-dark">
+                    Return {item.id}
+                  </Link>
+                  {item.isSpecialCase && <SpecialLabel />}
+                  <div className="text-gray text-small mt-1">
+                    Order {item.orderId} opened on {formatDateTime(item.createdAt)} by {item.customerName}
+                  </div>
+                </div>
+                <StatusBadge status={item.status} />
+              </li>
+            ))}
+          </ul>
         </div>
       )}
 
-      <nav aria-label="Pages" className="pager">
-        {queue.page > 1 ? <Link href={href(queue.page - 1)}>← Newer</Link> : <span />}
-        <span>
+      <nav aria-label="Pages" className="paginate-container text-center">
+        <div className="pagination">
+          {queue.page > 1 ? (
+            <Link href={href(queue.page - 1)} className="previous_page">
+              Newer
+            </Link>
+          ) : (
+            <span className="previous_page disabled">Newer</span>
+          )}
+          {queue.page < queue.pageCount ? (
+            <Link href={href(queue.page + 1)} className="next_page">
+              Older
+            </Link>
+          ) : (
+            <span className="next_page disabled">Older</span>
+          )}
+        </div>
+        <p className="text-gray text-small mt-2">
           Page {queue.page} of {queue.pageCount} ({queue.total} requests)
-        </span>
-        {queue.page < queue.pageCount ? <Link href={href(queue.page + 1)}>Older →</Link> : <span />}
+        </p>
       </nav>
-    </div>
+    </>
   );
 }

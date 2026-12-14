@@ -8,15 +8,15 @@ import { emptyState } from "../_lib/form-state";
 export default function LoginForm() {
   const [state, formAction, pending] = useActionState(signIn, emptyState);
   return (
-    <form action={formAction} className="stack" noValidate>
+    <form action={formAction} className="form-group-gap" noValidate>
       <FormMessage state={state} />
-      <label htmlFor="email">Email</label>
-      <input id="email" name="email" {...fieldProps(state, "email")} type="email" autoComplete="username" defaultValue={state.values?.email} />
+      <label className="d-block mt-2 mb-1" htmlFor="email">Email</label>
+      <input id="email" name="email" className="form-control width-full" {...fieldProps(state, "email")} type="email" autoComplete="username" defaultValue={state.values?.email} />
       <FieldError state={state} name="email" />
-      <label htmlFor="password">Password</label>
-      <input id="password" name="password" {...fieldProps(state, "password")} type="password" autoComplete="current-password" />
+      <label className="d-block mt-2 mb-1" htmlFor="password">Password</label>
+      <input id="password" name="password" className="form-control width-full" {...fieldProps(state, "password")} type="password" autoComplete="current-password" />
       <FieldError state={state} name="password" />
-      <button type="submit" disabled={pending}>
+      <button type="submit" className="btn btn-primary btn-block mt-3" disabled={pending}>
         {pending ? "Logging in…" : "Log in"}
       </button>
     </form>

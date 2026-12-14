@@ -3,7 +3,7 @@ import Link from "next/link";
 import { getViewer } from "@/lib/auth/session";
 import { formatDate } from "@/lib/domain/eligibility";
 import { listMyOrders } from "@/lib/services/orders";
-import { Problem } from "../_components/ui";
+import { PageHead, Problem } from "../_components/ui";
 import { load } from "../_lib/load";
 
 export const metadata: Metadata = { title: "My orders" };
@@ -14,20 +14,24 @@ export default async function OrdersPage() {
   if (problem) return <Problem problem={problem} />;
 
   return (
-    <div className="card">
-      <h1>My orders</h1>
+    <>
+      <PageHead title="My orders" />
       {orders.length === 0 ? (
-        <p>You have no orders yet.</p>
+        <div className="blankslate">
+          <p>You have no orders yet.</p>
+        </div>
       ) : (
-        <ul className="list">
+        <ul className="Box list-style-none">
           {orders.map((order) => (
-            <li key={order.id}>
-              <Link href={`/orders/${order.id}`}>Order {order.id}</Link>
-              <span className="muted">placed {formatDate(order.orderDate)}</span>
+            <li key={order.id} className="Box-row Box-row--hover-gray">
+              <Link href={`/orders/${order.id}`} className="text-bold">
+                Order {order.id}
+              </Link>
+              <div className="text-gray text-small">placed {formatDate(order.orderDate)}</div>
             </li>
           ))}
         </ul>
       )}
-    </div>
+    </>
   );
 }
