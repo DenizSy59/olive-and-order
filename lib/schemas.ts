@@ -32,23 +32,13 @@ export const CreateReturnSchema = z
         }),
       )
       .transform((lines) => lines.filter((l) => l.quantity > 0))
-      .pipe(z.array(z.any()).min(1, "Choose at least one item.")),
+      .pipe(z.array(z.object({ orderLineId: z.number(), quantity: z.number() })).min(1, "Choose at least one item.")),
   })
   .superRefine((value, ctx) => {
     if (value.special && (value.explanation ?? "").length < 10) {
       ctx.addIssue({ code: "custom", path: ["explanation"], message: "Explain what happened (at least 10 characters)." });
     }
   });
-export type CreateReturnInput = {
-  orderId: number;
-  outcome: (typeof OUTCOMES)[number];
-  reasonCategory: (typeof REASON_CATEGORIES)[number];
-  reason: string;
-  special: boolean;
-  explanation?: string;
-  lines: { orderLineId: number; quantity: number }[];
-};
-
 export const ChangeStatusSchema = z.object({
   to: z.enum(STATUSES),
   reason: z.string().trim().max(1000).optional(),
@@ -78,8 +68,12 @@ export const WindowSchema = z.object({
 export function parseInput<T extends z.ZodType>(schema: T, data: unknown): z.output<T> {
   const parsed = schema.safeParse(data);
   if (!parsed.success) {
-    const { fieldErrors } = z.flattenError(parsed.error);
-    throw new AppError(400, "Please check the form.", fieldErrors as Record<string, string[]>);
+    const fieldErrors: Record<string, string[]> = {};
+    for (const issue of parsed.error.issues) {
+      const field = String(issue.path[0] ?? "form");
+      (fieldErrors[field] ??= []).push(issue.message);
+    }
+    throw new AppError(400, "Please check the form.", fieldErrors);
   }
   return parsed.data;
 }

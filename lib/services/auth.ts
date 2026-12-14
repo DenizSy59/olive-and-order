@@ -1,6 +1,5 @@
 import "server-only";
 import { createHash, randomBytes, scrypt, timingSafeEqual } from "node:crypto";
-import { promisify } from "node:util";
 import { AppError } from "../errors";
 import type { Viewer } from "../domain/types";
 import * as ordersRepo from "../repositories/orders";
@@ -8,7 +7,10 @@ import * as sessionsRepo from "../repositories/sessions";
 import * as usersRepo from "../repositories/users";
 import { LoginSchema, LookupSchema, parseInput } from "../schemas";
 
-const scryptAsync = promisify(scrypt) as (password: string, salt: string, length: number) => Promise<Buffer>;
+const scryptAsync = (password: string, salt: string, length: number) =>
+  new Promise<Buffer>((resolve, reject) =>
+    scrypt(password, salt, length, (err, key) => (err ? reject(err) : resolve(key))),
+  );
 export const SESSION_HOURS = 8;
 
 export async function verifyPassword(password: string, stored: string) {
@@ -61,10 +63,14 @@ export async function viewerFromToken(token: string | undefined): Promise<Viewer
   if (!token) return null;
   const row = await sessionsRepo.findActive(hashToken(token));
   if (!row) return null;
-  if (row.userId !== null) {
-    return { kind: "user", user: { id: row.userId, name: row.name!, email: row.email!, role: row.role! } };
+  const { userId, name, email, role, orderId, orderCustomerId } = row;
+  if (userId !== null && name !== null && email !== null && role !== null) {
+    return { kind: "user", user: { id: userId, name, email, role } };
   }
-  return { kind: "guest", orderId: row.orderId!, customerId: row.orderCustomerId! };
+  if (orderId !== null && orderCustomerId !== null) {
+    return { kind: "guest", orderId, customerId: orderCustomerId };
+  }
+  return null;
 }
 
 export async function endSession(token: string) {

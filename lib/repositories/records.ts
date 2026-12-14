@@ -12,6 +12,7 @@ export async function addHistory(row: typeof statusHistory.$inferInsert, tx: Exe
 export async function history(returnId: number) {
   return getDb()
     .select({
+      id: statusHistory.id,
       from: statusHistory.fromStatus,
       to: statusHistory.toStatus,
       changedAt: statusHistory.changedAt,
@@ -30,6 +31,7 @@ export async function addDecision(row: typeof specialDecisions.$inferInsert, tx:
 export async function decisions(returnId: number) {
   return getDb()
     .select({
+      id: specialDecisions.id,
       decision: specialDecisions.decision,
       reason: specialDecisions.reason,
       createdAt: specialDecisions.createdAt,

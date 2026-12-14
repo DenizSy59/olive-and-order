@@ -37,7 +37,7 @@ describe("repositories", () => {
     expect(first.total).toBe(9);
     expect(first.items).toHaveLength(5);
     expect(second.items).toHaveLength(4);
-    expect(second.items.map((i) => i.id)).not.toContain(first.items[0]!.id);
+    expect(second.items.map((i) => i.id)).not.toContain(first.items[0]?.id);
   });
 
   it("adds up returned quantities and skips rejected requests, also after closing", async () => {
@@ -88,7 +88,7 @@ describe("processing a return", () => {
     const { id } = await createReturn(ayse, bowls(1));
     await changeStatus(support, id, { to: "Approved" });
     const [line] = (await getStaffView(warehouse, id)).lines;
-    const results = [{ returnLineId: line!.id, result: "resellable" }];
+    const results = [{ returnLineId: line?.id, result: "resellable" }];
     await expect(inspect(warehouse, id, { results })).rejects.toMatchObject({ status: 409 });
     await changeStatus(warehouse, id, { to: "Received" });
     await inspect(warehouse, id, { results });

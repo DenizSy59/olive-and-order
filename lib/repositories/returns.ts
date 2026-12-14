@@ -11,8 +11,9 @@ export async function create(
   tx: Executor,
 ) {
   const [row] = await tx.insert(returnRequests).values(request).returning();
-  await tx.insert(returnLines).values(lines.map((l) => ({ ...l, returnId: row!.id, orderId: row!.orderId })));
-  return row!;
+  if (!row) throw new Error("Insert returned no row");
+  await tx.insert(returnLines).values(lines.map((l) => ({ ...l, returnId: row.id, orderId: row.orderId })));
+  return row;
 }
 
 export async function findById(id: number, db: Executor = getDb()) {
