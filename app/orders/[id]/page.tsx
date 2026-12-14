@@ -1,13 +1,18 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { getViewer } from "@/lib/auth/session";
+import { IdSchema } from "@/lib/schemas";
 import { formatDate } from "@/lib/domain/eligibility";
 import { getOrderForViewer } from "@/lib/services/orders";
 import { Problem, StatusBadge } from "../../_components/ui";
 import { load } from "../../_lib/load";
 import ReturnForm from "./ReturnForm";
 
-export const metadata: Metadata = { title: "Your order" };
+export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
+  const id = IdSchema.safeParse((await params).id);
+  // only the number from the address; no order data goes into the title
+  return { title: id.success ? `Order ${id.data}` : "Order" };
+}
 
 export default async function OrderPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;

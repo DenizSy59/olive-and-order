@@ -1,12 +1,17 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { getViewer } from "@/lib/auth/session";
+import { IdSchema } from "@/lib/schemas";
 import { getCustomerView } from "@/lib/services/returns";
 import { Problem, StatusBadge } from "../../_components/ui";
 import { formatDateTime } from "../../_lib/format";
 import { load } from "../../_lib/load";
 
-export const metadata: Metadata = { title: "Return status" };
+export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
+  const id = IdSchema.safeParse((await params).id);
+  // only the number from the address; no order data goes into the title
+  return { title: id.success ? `Return ${id.data}` : "Return" };
+}
 
 export default async function ReturnStatusPage({
   params,
@@ -61,8 +66,8 @@ export default async function ReturnStatusPage({
       <div className="card">
         <h2>Progress</h2>
         <ol className="timeline">
-          {view.history.map((step, index) => (
-            <li key={index}>
+          {view.history.map((step) => (
+            <li key={step.id}>
               <StatusBadge status={step.status} /> <span className="muted">{formatDateTime(step.at)}</span>
             </li>
           ))}

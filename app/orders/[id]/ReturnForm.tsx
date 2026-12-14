@@ -2,7 +2,7 @@
 
 import { startTransition, useActionState, useState } from "react";
 import { OUTCOMES, REASON_CATEGORIES, REASON_LABELS } from "@/lib/domain/types";
-import { FieldError, FormMessage } from "../../_components/FormMessage";
+import { FieldError, fieldProps, FormMessage } from "../../_components/FormMessage";
 import { emptyState } from "../../_lib/form-state";
 import { startReturn } from "./actions";
 
@@ -16,6 +16,7 @@ export default function ReturnForm({ orderId, lines, canReturn }: { orderId: num
   const bind = (name: string) => ({
     id: name,
     name,
+    ...fieldProps(state, name),
     value: fields[name] ?? "",
     onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) =>
       setFields((current) => ({ ...current, [name]: e.target.value })),
@@ -45,7 +46,7 @@ export default function ReturnForm({ orderId, lines, canReturn }: { orderId: num
                 ordered {line.quantity}, can still return {line.remaining}
               </span>
             </label>
-            <input {...bind(`qty-${line.id}`)} type="number" min={0} placeholder="0" disabled={line.remaining === 0} />
+            <input {...bind(`qty-${line.id}`)} {...fieldProps(state, "lines")} type="number" min={0} placeholder="0" disabled={line.remaining === 0} />
           </div>
         ))}
         <FieldError state={state} name="lines" />

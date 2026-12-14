@@ -1,5 +1,12 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import LookupForm from "./LookupForm";
+
+export const metadata: Metadata = {
+  title: "Return items from your order | Olive & Order",
+  description: "Open your order with its lookup code and ask to return items.",
+  alternates: { canonical: "https://olive-and-order.example/" },
+};
 
 export default function HomePage() {
   return (

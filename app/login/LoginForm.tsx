@@ -2,7 +2,7 @@
 
 import { useActionState } from "react";
 import { signIn } from "../actions";
-import { FieldError, FormMessage } from "../_components/FormMessage";
+import { FieldError, fieldProps, FormMessage } from "../_components/FormMessage";
 import { emptyState } from "../_lib/form-state";
 
 export default function LoginForm() {
@@ -11,10 +11,10 @@ export default function LoginForm() {
     <form action={formAction} className="stack" noValidate>
       <FormMessage state={state} />
       <label htmlFor="email">Email</label>
-      <input id="email" name="email" type="email" autoComplete="username" defaultValue={state.values?.email} />
+      <input id="email" name="email" {...fieldProps(state, "email")} type="email" autoComplete="username" defaultValue={state.values?.email} />
       <FieldError state={state} name="email" />
       <label htmlFor="password">Password</label>
-      <input id="password" name="password" type="password" autoComplete="current-password" />
+      <input id="password" name="password" {...fieldProps(state, "password")} type="password" autoComplete="current-password" />
       <FieldError state={state} name="password" />
       <button type="submit" disabled={pending}>
         {pending ? "Logging in…" : "Log in"}

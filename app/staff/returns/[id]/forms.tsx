@@ -2,7 +2,7 @@
 
 import { useActionState } from "react";
 import type { Inspection, ReturnStatus } from "@/lib/domain/types";
-import { FieldError, FormMessage } from "../../../_components/FormMessage";
+import { FieldError, fieldProps, FormMessage } from "../../../_components/FormMessage";
 import { emptyState } from "../../../_lib/form-state";
 import { addNote, changeStatus, saveInspection } from "./actions";
 
@@ -22,7 +22,7 @@ export function StatusForm({ id, next, needsReason }: { id: number; next: Return
       {needsReason && next.length > 0 && (
         <>
           <label htmlFor="reason">Reason or note for this decision</label>
-          <textarea id="reason" name="reason" rows={2} defaultValue={state.values?.reason} />
+          <textarea id="reason" name="reason" {...fieldProps(state, "reason")} rows={2} defaultValue={state.values?.reason} />
           <FieldError state={state} name="reason" />
         </>
       )}
@@ -54,10 +54,23 @@ export function InspectionForm({
             {line.quantity} × {line.product}
           </legend>
           <label className="check">
-            <input type="radio" name={`result-${line.id}`} value="resellable" required /> Resellable
+            <input
+              type="radio"
+              name={`result-${line.id}`}
+              value="resellable"
+              required
+              defaultChecked={state.values?.[`result-${line.id}`] === "resellable"}
+            />{" "}
+            Resellable
           </label>
           <label className="check">
-            <input type="radio" name={`result-${line.id}`} value="damaged" /> Damaged
+            <input
+              type="radio"
+              name={`result-${line.id}`}
+              value="damaged"
+              defaultChecked={state.values?.[`result-${line.id}`] === "damaged"}
+            />{" "}
+            Damaged
           </label>
         </fieldset>
       ))}
@@ -74,7 +87,7 @@ export function NoteForm({ id }: { id: number }) {
     <form action={formAction} className="stack">
       <FormMessage state={state} />
       <label htmlFor="text">New internal note</label>
-      <textarea id="text" name="text" rows={2} defaultValue={state.values?.text} />
+      <textarea id="text" name="text" {...fieldProps(state, "text")} rows={2} defaultValue={state.values?.text} />
       <FieldError state={state} name="text" />
       <button type="submit" disabled={pending}>
         Add note

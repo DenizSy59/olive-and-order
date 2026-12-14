@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { getViewer } from "@/lib/auth/session";
+import { IdSchema } from "@/lib/schemas";
 import { formatDate } from "@/lib/domain/eligibility";
 import { nextStatuses } from "@/lib/domain/status";
 import { getStaffView } from "@/lib/services/returns";
@@ -9,7 +10,11 @@ import { formatDateTime } from "../../../_lib/format";
 import { load } from "../../../_lib/load";
 import { InspectionForm, NoteForm, StatusForm } from "./forms";
 
-export const metadata: Metadata = { title: "Handle return" };
+export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
+  const id = IdSchema.safeParse((await params).id);
+  // only the number from the address; no order data goes into the title
+  return { title: id.success ? `Handle return ${id.data}` : "Handle return" };
+}
 
 export default async function StaffReturnPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -17,7 +22,7 @@ export default async function StaffReturnPage({ params }: { params: Promise<{ id
   const { data: view, problem } = await load(() => getStaffView(viewer, id));
   if (problem) return <Problem problem={problem} />;
 
-  const role = viewer!.kind === "user" ? viewer!.user.role : "customer";
+  const role = viewer?.kind === "user" ? viewer.user.role : "customer";
   const next = nextStatuses(view.status, role, view.isSpecialCase).filter((status) => status !== "Inspected");
   // Shown from "Approved" on, so the server's refusal of an early inspection can be seen.
   const canInspect = role === "warehouse" && (view.status === "Approved" || view.status === "Received");
@@ -63,8 +68,8 @@ export default async function StaffReturnPage({ params }: { params: Promise<{ id
         <div className="card">
           <h2>Special case decisions</h2>
           <ul>
-            {view.decisions.map((d, index) => (
-              <li key={index}>
+            {view.decisions.map((d) => (
+              <li key={d.id}>
                 <strong>{d.decision}</strong> by {d.decidedBy}, {formatDateTime(d.createdAt)}: {d.reason}
               </li>
             ))}
@@ -95,8 +100,8 @@ export default async function StaffReturnPage({ params }: { params: Promise<{ id
       <div className="card">
         <h2>History</h2>
         <ol className="timeline">
-          {view.history.map((step, index) => (
-            <li key={index}>
+          {view.history.map((step) => (
+            <li key={step.id}>
               <StatusBadge status={step.to} />{" "}
               <span className="muted">
                 {step.changedBy}, {formatDateTime(step.changedAt)}
