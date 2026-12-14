@@ -3,7 +3,7 @@ import Link from "next/link";
 import { getViewer } from "@/lib/auth/session";
 import { formatDate } from "@/lib/domain/eligibility";
 import { listMyOrders } from "@/lib/services/orders";
-import { PageHead, Problem } from "../_components/ui";
+import { Page, Problem } from "../_components/ui";
 import { load } from "../_lib/load";
 
 export const metadata: Metadata = { title: "My orders" };
@@ -14,24 +14,33 @@ export default async function OrdersPage() {
   if (problem) return <Problem problem={problem} />;
 
   return (
-    <>
-      <PageHead title="My orders" />
-      {orders.length === 0 ? (
-        <div className="blankslate">
-          <p>You have no orders yet.</p>
-        </div>
-      ) : (
-        <ul className="Box list-style-none">
-          {orders.map((order) => (
-            <li key={order.id} className="Box-row Box-row--hover-gray">
-              <Link href={`/orders/${order.id}`} className="text-bold">
-                Order {order.id}
-              </Link>
-              <div className="text-gray text-small">placed {formatDate(order.orderDate)}</div>
-            </li>
-          ))}
-        </ul>
-      )}
-    </>
+    <Page title="My orders">
+      <div className="box box-primary">
+        {orders.length === 0 ? (
+          <div className="box-body">You have no orders yet.</div>
+        ) : (
+          <div className="box-body table-responsive no-padding">
+            <table className="table table-hover">
+              <thead>
+                <tr>
+                  <th scope="col">Order</th>
+                  <th scope="col">Placed</th>
+                </tr>
+              </thead>
+              <tbody>
+                {orders.map((order) => (
+                  <tr key={order.id}>
+                    <td>
+                      <Link href={`/orders/${order.id}`}>Order {order.id}</Link>
+                    </td>
+                    <td>{formatDate(order.orderDate)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
+    </Page>
   );
 }

@@ -32,31 +32,36 @@ export default function ReturnForm({ orderId, lines, canReturn }: { orderId: num
   };
 
   return (
-    <form action={formAction} onSubmit={submit} className="form-group-gap" noValidate>
+    <form action={formAction} onSubmit={submit}  noValidate>
       <FormMessage state={state} />
 
-      <fieldset className="Box">
-        <legend className="sr-only">Which items, and how many?</legend>
-        <div className="Box-header text-bold" aria-hidden="true">
-          Which items, and how many?
-        </div>
-        {lines.map((line) => (
-          <div key={line.id} className="Box-row d-flex flex-items-center flex-justify-between">
-            <label className="d-block mt-2 mb-1" htmlFor={`qty-${line.id}`}>
-              {line.product}
-              <span className="d-block text-gray text-small text-normal">
-                {" "}
-                ordered {line.quantity}, can still return {line.remaining}
-              </span>
-            </label>
-            <input {...bind(`qty-${line.id}`)} {...fieldProps(state, "lines")} className="form-control qty" type="number" min={0} placeholder="0" disabled={line.remaining === 0} />
-          </div>
-        ))}
-        </fieldset>
+      <fieldset>
+        <legend className="h4">Which items, and how many?</legend>
+        <table className="table table-bordered">
+          <tbody>
+            {lines.map((line) => (
+              <tr key={line.id}>
+                <td>
+                  <label htmlFor={`qty-${line.id}`}>
+                    {line.product}
+                    <span className="help-block">
+                      {" "}
+                      ordered {line.quantity}, can still return {line.remaining}
+                    </span>
+                  </label>
+                </td>
+                <td style={{ width: 120 }}>
+                  <input {...bind(`qty-${line.id}`)} {...fieldProps(state, "lines")} className="form-control qty" type="number" min={0} placeholder="0" disabled={line.remaining === 0} />
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </fieldset>
       <FieldError state={state} name="lines" />
 
-      <label className="d-block mt-2 mb-1" htmlFor="reasonCategory">Reason</label>
-      <select {...bind("reasonCategory")} className="form-select">
+      <label htmlFor="reasonCategory">Reason</label>
+      <select {...bind("reasonCategory")} className="form-control">
         <option value="">Choose a reason</option>
         {REASON_CATEGORIES.map((category) => (
           <option key={category} value={category}>
@@ -66,12 +71,12 @@ export default function ReturnForm({ orderId, lines, canReturn }: { orderId: num
       </select>
       <FieldError state={state} name="reasonCategory" />
 
-      <label className="d-block mt-2 mb-1" htmlFor="reason">Tell us more</label>
-      <textarea {...bind("reason")} className="form-control width-full" rows={3} />
+      <label htmlFor="reason">Tell us more</label>
+      <textarea {...bind("reason")} className="form-control" rows={3} />
       <FieldError state={state} name="reason" />
 
-      <label className="d-block mt-2 mb-1" htmlFor="outcome">What would you like?</label>
-      <select {...bind("outcome")} className="form-select">
+      <label htmlFor="outcome">What would you like?</label>
+      <select {...bind("outcome")} className="form-control">
         {OUTCOMES.map((outcome) => (
           <option key={outcome} value={outcome}>
             {outcome === "refund" ? "Refund" : "Exchange"}
@@ -79,14 +84,16 @@ export default function ReturnForm({ orderId, lines, canReturn }: { orderId: num
         ))}
       </select>
 
-      <label className="d-block text-normal py-2">
-        <input type="checkbox" name="special" checked={special} onChange={(e) => setSpecial(e.target.checked)} />{" "}
-        Ask for a special review (something unusual happened)
-      </label>
+      <div className="checkbox">
+        <label>
+          <input type="checkbox" name="special" checked={special} onChange={(e) => setSpecial(e.target.checked)} />
+          Ask for a special review (something unusual happened)
+        </label>
+      </div>
       {special && (
         <>
-          <label className="d-block mt-2 mb-1" htmlFor="explanation">What happened?</label>
-          <textarea {...bind("explanation")} className="form-control width-full" rows={3} />
+          <label htmlFor="explanation">What happened?</label>
+          <textarea {...bind("explanation")} className="form-control" rows={3} />
           <FieldError state={state} name="explanation" />
         </>
       )}

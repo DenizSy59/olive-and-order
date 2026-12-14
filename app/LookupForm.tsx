@@ -8,15 +8,15 @@ import { emptyState } from "./_lib/form-state";
 export default function LookupForm() {
   const [state, formAction, pending] = useActionState(openOrder, emptyState);
   return (
-    <form action={formAction} className="form-group-gap" noValidate>
+    <form action={formAction}  noValidate>
       <FormMessage state={state} />
-      <label className="d-block mt-2 mb-1" htmlFor="orderId">Order number</label>
-      <input id="orderId" name="orderId" className="form-control width-full" {...fieldProps(state, "orderId")} inputMode="numeric" defaultValue={state.values?.orderId} />
+      <label htmlFor="orderId">Order number</label>
+      <input id="orderId" name="orderId" className="form-control" {...fieldProps(state, "orderId")} inputMode="numeric" defaultValue={state.values?.orderId} />
       <FieldError state={state} name="orderId" />
-      <label className="d-block mt-2 mb-1" htmlFor="lookupCode">Lookup code</label>
-      <input id="lookupCode" name="lookupCode" className="form-control width-full" {...fieldProps(state, "lookupCode")} autoComplete="off" defaultValue={state.values?.lookupCode} />
+      <label htmlFor="lookupCode">Lookup code</label>
+      <input id="lookupCode" name="lookupCode" className="form-control" {...fieldProps(state, "lookupCode")} autoComplete="off" defaultValue={state.values?.lookupCode} />
       <FieldError state={state} name="lookupCode" />
-      <button type="submit" className="btn btn-primary btn-block mt-3" disabled={pending}>
+      <button type="submit" className="btn btn-primary btn-block btn-flat" disabled={pending}>
         {pending ? "Checking…" : "Open my order"}
       </button>
     </form>

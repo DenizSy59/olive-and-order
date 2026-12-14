@@ -97,9 +97,10 @@ GitHub Actions runs all of them on every pull request.
 
 ## Sources
 
-The interface uses [Primer CSS](https://github.com/primer/css) 14.0.0 (December 2019, MIT licence),
-GitHub's own design system. No GitHub logos or artwork are used.
-
+The interface uses [AdminLTE](https://github.com/ColorlibHQ/AdminLTE) 2.4.18 and
+[Bootstrap](https://github.com/twbs/bootstrap) 3.4.1, both from 2019 and MIT licensed. Their
+stylesheets and licences are in `vendor/`; only the web-font lines were removed. None of their
+JavaScript is used.
 
 Built from the SFWE475 lecture notes and labs (weeks 1–9) and my SRS. The code and documents were
 written with the help of Claude Code (an AI coding assistant).

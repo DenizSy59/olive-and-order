@@ -5,10 +5,12 @@ export const metadata: Metadata = { title: "Log in" };
 
 export default function LoginPage() {
   return (
-    <div className="mx-auto" style={{ maxWidth: 340 }}>
-      <h1 className="f3 text-normal text-center mb-3">Log in to Olive &amp; Order</h1>
-      <div className="Box bg-gray p-3 mb-3">
-        <p>For customers with an account and for staff.</p>
+    <div className="login-box">
+      <div className="login-logo">
+        <h1 className="h3">Log in to Olive &amp; Order</h1>
+      </div>
+      <div className="login-box-body">
+        <p className="login-box-msg">For customers with an account and for staff.</p>
         <LoginForm />
       </div>
     </div>

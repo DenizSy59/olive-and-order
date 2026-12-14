@@ -10,13 +10,15 @@ export const metadata: Metadata = {
 
 export default function HomePage() {
   return (
-    <div className="mx-auto" style={{ maxWidth: 340 }}>
-      <h1 className="f3 text-normal text-center mb-3">Return items from your order</h1>
-      <div className="Box bg-gray p-3 mb-3">
-        <p>Enter your order number and the lookup code from your order.</p>
+    <div className="login-box">
+      <div className="login-logo">
+        <h1 className="h3">Return items from your order</h1>
+      </div>
+      <div className="login-box-body">
+        <p className="login-box-msg">Enter your order number and the lookup code from your order.</p>
         <LookupForm />
       </div>
-      <p className="Box p-3 text-center">
+      <p className="text-center">
         Have an account? <Link href="/login">Log in to see your orders</Link>.
       </p>
     </div>

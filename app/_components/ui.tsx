@@ -2,39 +2,47 @@ import Link from "next/link";
 import type { AppError } from "@/lib/errors";
 import type { ReturnStatus } from "@/lib/domain/types";
 
-const STATE_COLOURS: Record<ReturnStatus, string> = {
-  Requested: "State--green",
-  Approved: "State--green",
-  Rejected: "State--red",
-  Escalated: "State--red",
-  Received: "",
-  Inspected: "",
-  Closed: "State--purple",
+const LABEL_COLOURS: Record<ReturnStatus, string> = {
+  Requested: "label-warning",
+  Approved: "label-success",
+  Rejected: "label-danger",
+  Escalated: "label-danger",
+  Received: "label-info",
+  Inspected: "label-primary",
+  Closed: "label-default",
 };
 
 export function StatusBadge({ status }: { status: ReturnStatus }) {
-  return <span className={`State State--small ${STATE_COLOURS[status]}`}>{status}</span>;
+  return <span className={`label ${LABEL_COLOURS[status]}`}>{status}</span>;
 }
 
 export function SpecialLabel() {
-  return <span className="Label Label--orange ml-2">Special case</span>;
-}
-
-/** The "owner / repository" style title line with a rule under it. */
-export function PageHead({ title, children }: { title: React.ReactNode; children?: React.ReactNode }) {
   return (
-    <div className="Subhead">
-      <h1 className="Subhead-heading">{title}</h1>
-      {children && <div className="Subhead-actions">{children}</div>}
-    </div>
+    <span className="label label-warning" style={{ marginLeft: 6 }}>
+      Special case
+    </span>
   );
 }
 
-export function Panel({ title, children }: { title: React.ReactNode; children: React.ReactNode }) {
+/** AdminLTE's page heading above the white boxes. */
+export function Page({ title, subtitle, children }: { title: string; subtitle?: React.ReactNode; children: React.ReactNode }) {
   return (
-    <div className="Box mb-3">
-      <div className="Box-header">
-        <h2 className="Box-title">{title}</h2>
+    <>
+      <section className="content-header">
+        <h1>
+          {title} {subtitle && <small>{subtitle}</small>}
+        </h1>
+      </section>
+      <section className="content">{children}</section>
+    </>
+  );
+}
+
+export function Panel({ title, colour = "box-primary", children }: { title: React.ReactNode; colour?: string; children: React.ReactNode }) {
+  return (
+    <div className={`box ${colour}`}>
+      <div className="box-header with-border">
+        <h2 className="box-title">{title}</h2>
       </div>
       {children}
     </div>
@@ -43,10 +51,11 @@ export function Panel({ title, children }: { title: React.ReactNode; children: R
 
 export function Problem({ problem }: { problem: AppError }) {
   return (
-    <div className="blankslate">
-      <h1>{problem.status === 403 ? "Not allowed" : "Something is not right"}</h1>
-      <p role="alert">{problem.message}</p>
+    <Page title={problem.status === 403 ? "Not allowed" : "Something is not right"}>
+      <div className="alert alert-danger" role="alert">
+        {problem.message}
+      </div>
       <Link href="/">Go to the start page</Link>
-    </div>
+    </Page>
   );
 }

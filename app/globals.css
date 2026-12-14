@@ -1,10 +1,27 @@
-/* The look comes from Primer CSS 14 (imported in layout.tsx). Only the few things it lacks are here. */
-.Header { flex-wrap: wrap; row-gap: 8px; }
-.field-error { color: #cb2431; font-size: 12px; margin: 4px 0; }
+/* The look comes from Bootstrap 3.4.1 and AdminLTE 2.4.18 (see vendor/). Only the few things
+   their CSS needs without their JavaScript, and what they lack, is here. */
+/* flow-root stops a child's top margin from opening a gap under the header */
+.content-wrapper { min-height: calc(100vh - 50px); display: flow-root; }
+.no-sidebar .content-wrapper { margin-left: 0; }
+main form label { margin-top: 10px; }
+main form .radio-inline, main form .checkbox label { margin-top: 0; }
+main form table label { margin: 0; }
+main form .btn { margin-top: 10px; }
+.help-block { font-weight: 400; margin: 0; }
+.login-box-body + p { margin-top: 15px; }
+.main-header .navbar-text { color: #fff; margin: 15px 10px 0; }
+.main-header .btn-signout { margin: 10px 15px 0 0; }
+.field-error { color: #a94442; font-size: 12px; margin: 4px 0; }
 .field-error:empty { margin: 0; }
-.form-group-gap > * + * { margin-top: 8px; }
-.qty { width: 80px; }
-.bar { height: 8px; background: #28a745; border-radius: 3px; }
+.qty { width: 90px; }
 .skip-link { position: absolute; left: -999px; }
-.skip-link:focus { left: 8px; top: 8px; z-index: 40; background: #fff; padding: 8px; }
-.subnav { flex-wrap: wrap; }
+.skip-link:focus { left: 8px; top: 8px; z-index: 2000; background: #fff; padding: 8px; }
+.filters { margin-bottom: 15px; }
+.filters .btn { margin-bottom: 4px; }
+.narrow-form { max-width: 420px; }
+@media (max-width: 767px) {
+  /* AdminLTE hides the sidebar behind a JavaScript toggle on phones; show it on top instead */
+  .main-sidebar { position: static; transform: none; width: 100%; min-height: 0; padding-top: 0; }
+  .sidebar { padding-bottom: 0; }
+  .content-wrapper { margin-left: 0; }
+}

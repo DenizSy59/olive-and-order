@@ -4,7 +4,7 @@ import { getViewer } from "@/lib/auth/session";
 import { IdSchema } from "@/lib/schemas";
 import { formatDate } from "@/lib/domain/eligibility";
 import { getOrderForViewer } from "@/lib/services/orders";
-import { PageHead, Panel, Problem, StatusBadge } from "../../_components/ui";
+import { Page, Panel, Problem, StatusBadge } from "../../_components/ui";
 import { load } from "../../_lib/load";
 import ReturnForm from "./ReturnForm";
 
@@ -22,36 +22,40 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
   const anythingLeft = order.lines.some((line) => line.remaining > 0);
 
   return (
-    <>
-      <PageHead title={`Order ${order.id}`} />
-      <p>Placed {formatDate(order.orderDate)}.</p>
+    <Page title={`Order ${order.id}`} subtitle={`placed ${formatDate(order.orderDate)}`}>
       {order.canReturn ? (
-        <p className="flash flash-success notice mb-3">
+        <p className="alert alert-success notice">
           {order.specialApproved
             ? "A special review was approved for this order, so you can return items."
             : `You can return items until ${formatDate(order.lastReturnDay)}.`}
         </p>
       ) : (
-        <p className="flash flash-warn warning mb-3">{order.windowMessage} You can still ask for a special review.</p>
+        <p className="alert alert-warning warning">{order.windowMessage} You can still ask for a special review.</p>
       )}
 
       {order.returns.length > 0 && (
-        <Panel title="Your return requests">
-          <ul className="list-style-none">
-            {order.returns.map((r) => (
-              <li key={r.id} className="Box-row d-flex flex-justify-between flex-items-center">
-                <Link href={`/returns/${r.id}`} className="text-bold">
-                  Return {r.id}
-                </Link>
-                <StatusBadge status={r.status} />
-              </li>
-            ))}
-          </ul>
+        <Panel title="Your return requests" colour="box-info">
+          <div className="box-body no-padding">
+            <table className="table table-hover">
+              <tbody>
+                {order.returns.map((r) => (
+                  <tr key={r.id}>
+                    <td>
+                      <Link href={`/returns/${r.id}`}>Return {r.id}</Link>
+                    </td>
+                    <td className="text-right">
+                      <StatusBadge status={r.status} />
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </Panel>
       )}
 
       <Panel title="Start a return">
-        <div className="Box-body">
+        <div className="box-body">
           {anythingLeft ? (
             <ReturnForm orderId={order.id} lines={order.lines} canReturn={order.canReturn} />
           ) : (
@@ -59,6 +63,6 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
           )}
         </div>
       </Panel>
-    </>
+    </Page>
   );
 }

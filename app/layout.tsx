@@ -1,8 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { getViewer } from "@/lib/auth/session";
+import NavLink from "./_components/NavLink";
 import { signOut } from "./actions";
-import "@primer/css/dist/primer.css";
+import "../vendor/bootstrap/bootstrap.min.css";
+import "../vendor/adminlte/AdminLTE.min.css";
+import "../vendor/adminlte/skin-blue.min.css";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -16,64 +19,64 @@ export default async function RootLayout({ children }: { children: React.ReactNo
 
   return (
     <html lang="en">
-      <body>
+      <body className={`skin-blue ${viewer ? "" : "no-sidebar"}`}>
         <a className="skip-link" href="#main">
           Skip to content
         </a>
-        <header className="Header">
-          <div className="Header-item">
-            <Link href="/" className="Header-link f4">
-              Olive &amp; Order
+        <div className="wrapper">
+          <header className="main-header">
+            <Link href="/" className="logo">
+              <b>Olive</b> &amp; Order
             </Link>
-          </div>
-          <nav aria-label="Main" className="Header-item Header-item--full">
-            {role === "customer" && (
-              <Link href="/orders" className="Header-link mr-3">
-                My orders
-              </Link>
-            )}
-            {viewer?.kind === "guest" && (
-              <Link href={`/orders/${viewer.orderId}`} className="Header-link mr-3">
-                My order
-              </Link>
-            )}
-            {role && role !== "customer" && (
-              <Link href="/staff" className="Header-link mr-3">
-                Return queue
-              </Link>
-            )}
-            {(role === "support" || role === "admin") && (
-              <Link href="/staff/report" className="Header-link mr-3">
-                Reasons report
-              </Link>
-            )}
-            {role === "admin" && (
-              <Link href="/admin/settings" className="Header-link mr-3">
-                Settings
-              </Link>
-            )}
-          </nav>
-          {!viewer && (
-            <div className="Header-item mr-0">
-              <Link href="/login" className="Header-link">
-                Log in
-              </Link>
-            </div>
-          )}
+            <nav className="navbar navbar-static-top" aria-label="Account">
+              <div className="navbar-custom-menu">
+                {viewer ? (
+                  <form action={signOut} className="form-inline">
+                    <span className="navbar-text pull-left">
+                      {viewer.kind === "user" ? `${viewer.user.name} (${viewer.user.role})` : `Order ${viewer.orderId}`}
+                    </span>
+                    <button type="submit" className="btn btn-default btn-sm btn-flat btn-signout">
+                      Sign out
+                    </button>
+                  </form>
+                ) : (
+                  <ul className="nav navbar-nav">
+                    <li>
+                      <Link href="/login">Log in</Link>
+                    </li>
+                  </ul>
+                )}
+              </div>
+            </nav>
+          </header>
+
           {viewer && (
-            <form action={signOut} className="Header-item mr-0">
-              <span className="mr-3">
-                {viewer.kind === "user" ? `${viewer.user.name} (${viewer.user.role})` : `Order ${viewer.orderId}`}
-              </span>
-              <button type="submit" className="btn btn-sm">
-                Sign out
-              </button>
-            </form>
+            <aside className="main-sidebar">
+              <section className="sidebar">
+                <nav aria-label="Main">
+                  <ul className="sidebar-menu">
+                    <li className="header">MENU</li>
+                    {role === "customer" && <NavLink href="/orders">My orders</NavLink>}
+                    {viewer.kind === "guest" && <NavLink href={`/orders/${viewer.orderId}`}>My order</NavLink>}
+                    {role && role !== "customer" && (
+                      <>
+                        <NavLink href="/staff" exact>
+                          Return queue
+                        </NavLink>
+                        {(role === "support" || role === "admin") && <NavLink href="/staff/report">Reasons report</NavLink>}
+                        {role === "admin" && <NavLink href="/admin/settings">Settings</NavLink>}
+                      </>
+                    )}
+                  </ul>
+                </nav>
+              </section>
+            </aside>
           )}
-        </header>
-        <main id="main" className="container-md px-3 py-4">
-          {children}
-        </main>
+
+          <main id="main" className="content-wrapper">
+            {children}
+          </main>
+        </div>
       </body>
     </html>
   );

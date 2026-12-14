@@ -3,7 +3,7 @@ import Link from "next/link";
 import { getViewer } from "@/lib/auth/session";
 import { IdSchema } from "@/lib/schemas";
 import { getCustomerView } from "@/lib/services/returns";
-import { PageHead, Panel, Problem, StatusBadge } from "../../_components/ui";
+import { Page, Panel, Problem, StatusBadge } from "../../_components/ui";
 import { formatDateTime } from "../../_lib/format";
 import { load } from "../../_lib/load";
 
@@ -26,13 +26,12 @@ export default async function ReturnStatusPage({
   if (problem) return <Problem problem={problem} />;
 
   return (
-    <>
+    <Page title={`Return ${view.id}`}>
       {query.new && (
-        <p className="flash flash-success notice mb-3" role="status">
+        <p className="alert alert-success notice" role="status">
           Your request was saved. Its number is {view.id}.
         </p>
       )}
-      <PageHead title={`Return ${view.id}`} />
       <p>
         Current status: <StatusBadge status={view.status} />
       </p>
@@ -40,43 +39,45 @@ export default async function ReturnStatusPage({
         <Link href={`/orders/${view.orderId}`}>Back to order {view.orderId}</Link>
       </p>
       {view.isSpecialCase && !view.decision && (
-        <p className="flash flash-warn warning mb-3">This is a special case. Staff are reviewing it.</p>
+        <p className="alert alert-warning warning">This is a special case. Staff are reviewing it.</p>
       )}
       {view.decision && (
-        <p className={`flash mb-3 ${view.decision.decision === "approved" ? "flash-success notice" : "flash-warn warning"}`}>
+        <p className={`alert ${view.decision.decision === "approved" ? "alert-success notice" : "alert-warning warning"}`}>
           Special review {view.decision.decision} on {formatDateTime(view.decision.at)}: {view.decision.reason}
         </p>
       )}
 
       <Panel title="Items">
-        <ul className="list-style-none">
-          {view.lines.map((line) => (
-            <li key={line.id} className="Box-row">
-              {line.quantity} × {line.product}
-            </li>
-          ))}
-        </ul>
-        <div className="Box-footer">
+        <div className="box-body no-padding">
+          <table className="table table-striped">
+            <tbody>
+              {view.lines.map((line) => (
+                <tr key={line.id}>
+                  <td>
+                    {line.quantity} × {line.product}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <div className="box-footer">
           <p>
             Reason: {view.reasonLabel}. {view.reason}
           </p>
-          <p className="mb-0">You asked for: {view.outcome}. No money is moved by this app.</p>
+          <p>You asked for: {view.outcome}. No money is moved by this app.</p>
         </div>
       </Panel>
 
-      <h2 className="f4 text-normal mt-4">Progress</h2>
-      <ol className="list-style-none">
-        {view.history.map((step) => (
-          <li key={step.id} className="TimelineItem">
-            <div className="TimelineItem-badge" aria-hidden="true">
-              •
-            </div>
-            <div className="TimelineItem-body">
-              <StatusBadge status={step.status} /> <span className="text-gray ml-2">{formatDateTime(step.at)}</span>
-            </div>
-          </li>
-        ))}
-      </ol>
-    </>
+      <Panel title="Progress" colour="box-info">
+        <ol className="list-group list-group-unbordered box-body">
+          {view.history.map((step) => (
+            <li key={step.id} className="list-group-item">
+              <StatusBadge status={step.status} /> <span className="pull-right text-muted">{formatDateTime(step.at)}</span>
+            </li>
+          ))}
+        </ol>
+      </Panel>
+    </Page>
   );
 }

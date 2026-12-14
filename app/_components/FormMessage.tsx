@@ -5,7 +5,7 @@ export function FormMessage({ state }: { state: FormState }) {
   const shownAtField = Object.values(state.errors ?? {}).some((messages) => messages?.[0] === state.message);
   return (
     <div aria-live="polite">
-      {state.message && !shownAtField && <p className={state.ok ? "flash flash-success notice mb-3" : "flash flash-error error-box mb-3"}>{state.message}</p>}
+      {state.message && !shownAtField && <p className={state.ok ? "alert alert-success notice" : "alert alert-danger error-box"}>{state.message}</p>}
     </div>
   );
 }
