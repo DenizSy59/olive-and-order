@@ -21,8 +21,9 @@ export default function ReturnForm({ orderId, lines, canReturn }: { orderId: num
       setFields((current) => ({ ...current, [name]: e.target.value })),
   });
 
-  // Not <form action={...}>: React 19 resets the form after an action, which emptied
-  // the reason dropdown whenever the server refused a request (docs/bugs.md).
+  // React 19 resets a form after its action, which emptied the reason dropdown whenever
+  // the server refused a request (docs/bugs.md). Submitting through onSubmit avoids the
+  // reset; `action` stays so that a click before the page has loaded still works.
   const submit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const formData = new FormData(e.currentTarget);
@@ -30,7 +31,7 @@ export default function ReturnForm({ orderId, lines, canReturn }: { orderId: num
   };
 
   return (
-    <form onSubmit={submit} className="stack" noValidate>
+    <form action={formAction} onSubmit={submit} className="stack" noValidate>
       <FormMessage state={state} />
 
       <fieldset>
