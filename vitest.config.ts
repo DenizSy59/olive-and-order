@@ -8,7 +8,7 @@ export default defineConfig({
   test: {
     include: ["tests/**/*.test.ts"],
     globalSetup: "tests/global-setup.ts",
-    env: { DATABASE_URL: process.env.TEST_DATABASE_URL ?? "postgres://postgres:postgres@127.0.0.1:5434/olive_test" },
+    env: { DATABASE_URL: process.env.TEST_DATABASE_URL ?? "postgres://postgres:dev@127.0.0.1:5434/olive_test" },
     fileParallelism: false,
   },
 });

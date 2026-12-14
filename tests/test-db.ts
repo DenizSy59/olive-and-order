@@ -1,7 +1,7 @@
 import pg from "pg";
 import { migrate, seed } from "../scripts/db.mjs";
 
-export const testUrl = process.env.TEST_DATABASE_URL ?? "postgres://postgres:postgres@127.0.0.1:5434/olive_test";
+export const testUrl = process.env.TEST_DATABASE_URL ?? "postgres://postgres:dev@127.0.0.1:5434/olive_test";
 
 /** Creates the separate test database if needed, so tests never touch demo data. */
 export async function prepareTestDatabase() {

@@ -46,6 +46,38 @@ let first = 0;
 let second = 0;
 let special = 0;
 
+// The smoke test from the Week 7 lab, applied to this app.
+test("smoke: clean console, field errors, keyboard only, data survives a refresh", async ({ page }) => {
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  page.on("console", (message) => message.type() === "error" && errors.push(message.text()));
+
+  await open(page, "/");
+  await page.keyboard.press("Tab"); // skip link
+  await expect(page.getByRole("link", { name: "Skip to content" })).toBeFocused();
+  await page.getByLabel("Order number").focus();
+  await page.keyboard.type("1902");
+  await page.keyboard.press("Tab");
+  await page.keyboard.type("OLIVE-1902");
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("heading", { name: "Order 1902" })).toBeVisible();
+
+  // empty form: a message next to each field, linked to it
+  await page.getByRole("button", { name: "Start return" }).press("Enter");
+  const reason = page.getByLabel("Reason", { exact: true });
+  await expect(reason).toHaveAttribute("aria-invalid", "true");
+  await expect(reason).toHaveAccessibleDescription("Choose a reason.");
+  await expect(page.locator("#reason-error")).toContainText("at least 5 characters");
+  await expect(page.locator("#lines-error")).toContainText("at least one item");
+
+  await fillReturn(page, "Cotton apron", "1");
+  await page.getByRole("button", { name: "Start return" }).press("Enter");
+  await expect(page.getByText("Your request was saved")).toBeVisible();
+  await page.reload();
+  await expect(page.getByText("Current status: Requested")).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
 test("1 a wrong lookup code is refused", async ({ page }) => {
   await open(page, "/");
   await page.getByLabel("Order number").fill("1901");
@@ -58,7 +90,7 @@ test("2-3 start a return; too many items are refused", async ({ browser }) => {
   const page = await openOrder(browser, "1901", "OLIVE-1901");
   await fillReturn(page, "Ceramic bowl", "3");
   await page.getByRole("button", { name: "Start return" }).click();
-  await expect(page.locator(".error-box")).toContainText("at most 2");
+  await expect(page.locator("#lines-error")).toContainText("at most 2");
   await expect(page.getByLabel("Reason", { exact: true })).toHaveValue("damaged");
 
   await page.getByLabel(/Ceramic bowl/).fill("1");
@@ -93,7 +125,7 @@ test("11a the customer asks for a special review and support escalates it", asyn
   const support = await logIn(browser, "support@example.com");
   await open(support, `/staff/returns/${special}`);
   await support.getByRole("button", { name: "Escalate to administrator" }).click();
-  await expect(support.locator(".error-box")).toContainText("Write a note");
+  await expect(support.locator("#reason-error")).toContainText("Write a note");
   await support.getByLabel("Reason or note").fill("SECRET courier claim is not confirmed yet");
   await support.getByRole("button", { name: "Escalate to administrator" }).click();
   await expect(support.getByText("Status is now Escalated.")).toBeVisible();
@@ -122,6 +154,7 @@ test("6-7 inspection is refused before Received, then saved", async ({ browser }
   await warehouse.getByLabel("Damaged").check();
   await warehouse.getByRole("button", { name: "Save inspection" }).click();
   await expect(warehouse.locator(".error-box")).toContainText("cannot go from Approved to Inspected");
+  await expect(warehouse.getByLabel("Damaged")).toBeChecked(); // the choice is not lost
 
   await warehouse.getByRole("button", { name: "Mark items received" }).click();
   await expect(warehouse.getByText("Status is now Received.")).toBeVisible();

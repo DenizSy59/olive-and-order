@@ -1,8 +1,9 @@
 import "server-only";
+import { z } from "zod";
 import { AppError } from "../errors";
 import { isInsideWindow, todayIso, windowMessage } from "../domain/eligibility";
 import { checkTransition } from "../domain/status";
-import { REASON_LABELS, STATUSES, type ReturnStatus, type Viewer } from "../domain/types";
+import { REASON_LABELS, STATUSES, type Viewer } from "../domain/types";
 import { inTransaction } from "../repositories/db";
 import * as ordersRepo from "../repositories/orders";
 import * as records from "../repositories/records";
@@ -109,7 +110,10 @@ export async function inspect(viewer: Viewer | null, rawId: unknown, raw: unknow
     if (byLine.size !== lines.length || !lines.every((l) => byLine.has(l.id))) {
       throw new AppError(400, "Give one result for every item in this return.");
     }
-    for (const line of lines) await returnsRepo.setInspection(line.id, byLine.get(line.id)!, tx);
+    for (const line of lines) {
+      const result = byLine.get(line.id);
+      if (result) await returnsRepo.setInspection(line.id, result, tx);
+    }
     await returnsRepo.setStatus(id, "Inspected", tx);
     await records.addHistory({ returnId: id, fromStatus: request.status, toStatus: "Inspected", changedBy: user.id }, tx);
   });
@@ -151,7 +155,7 @@ export async function getCustomerView(viewer: Viewer | null, rawId: unknown) {
     isSpecialCase: request.isSpecialCase,
     createdAt: request.createdAt,
     lines: lines.map((l) => ({ id: l.id, product: l.product, quantity: l.quantity })),
-    history: history.map((h) => ({ status: h.to, at: h.changedAt })),
+    history: history.map((h) => ({ id: h.id, status: h.to, at: h.changedAt })),
     decision: final ? { decision: final.decision, reason: final.reason, at: final.createdAt } : null,
   };
 }
@@ -182,7 +186,7 @@ export async function getStaffView(viewer: Viewer | null, rawId: unknown) {
 
 export async function listQueue(viewer: Viewer | null, query: { page?: unknown; status?: unknown }) {
   requireRole(viewer, ...STAFF);
-  const status = STATUSES.includes(query.status as ReturnStatus) ? (query.status as ReturnStatus) : undefined;
+  const status = z.enum(STATUSES).safeParse(query.status).data; // unknown text means "all"
   const page = PageSchema.parse(query.page ?? 1);
   const { items, total } = await returnsRepo.listQueue({ page, pageSize: QUEUE_PAGE_SIZE, status });
   return { items, total, page, status, pageCount: Math.max(1, Math.ceil(total / QUEUE_PAGE_SIZE)) };
@@ -190,7 +194,9 @@ export async function listQueue(viewer: Viewer | null, query: { page?: unknown; 
 
 export async function reasonReport(viewer: Viewer | null, now = new Date()) {
   requireRole(viewer, "support", "admin");
-  const [year, month] = todayIso(now).split("-").map(Number) as [number, number];
+  const today = todayIso(now);
+  const year = Number(today.slice(0, 4));
+  const month = Number(today.slice(5, 7));
   // cut the month at local midnight, not UTC midnight
   const counts = await returnsRepo.reasonCounts(localMidnight(year, month), localMidnight(year, month + 1));
   return {

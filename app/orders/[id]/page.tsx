@@ -1,13 +1,18 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { getViewer } from "@/lib/auth/session";
+import { IdSchema } from "@/lib/schemas";
 import { formatDate } from "@/lib/domain/eligibility";
 import { getOrderForViewer } from "@/lib/services/orders";
-import { Problem, StatusBadge } from "../../_components/ui";
+import { Page, Panel, Problem, StatusBadge } from "../../_components/ui";
 import { load } from "../../_lib/load";
 import ReturnForm from "./ReturnForm";
 
-export const metadata: Metadata = { title: "Your order" };
+export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
+  const id = IdSchema.safeParse((await params).id);
+  // only the number from the address; no order data goes into the title
+  return { title: id.success ? `Order ${id.data}` : "Order" };
+}
 
 export default async function OrderPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -17,43 +22,47 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
   const anythingLeft = order.lines.some((line) => line.remaining > 0);
 
   return (
-    <>
-      <div className="card">
-        <h1>Order {order.id}</h1>
-        <p>Placed {formatDate(order.orderDate)}.</p>
-        {order.canReturn ? (
-          <p className="notice">
-            {order.specialApproved
-              ? "A special review was approved for this order, so you can return items."
-              : `You can return items until ${formatDate(order.lastReturnDay)}.`}
-          </p>
-        ) : (
-          <p className="warning">{order.windowMessage} You can still ask for a special review.</p>
-        )}
-      </div>
-
-      {order.returns.length > 0 && (
-        <div className="card">
-          <h2>Your return requests</h2>
-          <ul className="list">
-            {order.returns.map((r) => (
-              <li key={r.id}>
-                <Link href={`/returns/${r.id}`}>Return {r.id}</Link>
-                <StatusBadge status={r.status} />
-              </li>
-            ))}
-          </ul>
-        </div>
+    <Page title={`Order ${order.id}`} subtitle={`placed ${formatDate(order.orderDate)}`}>
+      {order.canReturn ? (
+        <p className="alert alert-success notice">
+          {order.specialApproved
+            ? "A special review was approved for this order, so you can return items."
+            : `You can return items until ${formatDate(order.lastReturnDay)}.`}
+        </p>
+      ) : (
+        <p className="alert alert-warning warning">{order.windowMessage} You can still ask for a special review.</p>
       )}
 
-      <div className="card">
-        <h2>Start a return</h2>
-        {anythingLeft ? (
-          <ReturnForm orderId={order.id} lines={order.lines} canReturn={order.canReturn} />
-        ) : (
-          <p>Every item of this order is already in a return request.</p>
-        )}
-      </div>
-    </>
+      {order.returns.length > 0 && (
+        <Panel title="Your return requests" colour="box-info">
+          <div className="box-body no-padding">
+            <table className="table table-hover">
+              <tbody>
+                {order.returns.map((r) => (
+                  <tr key={r.id}>
+                    <td>
+                      <Link href={`/returns/${r.id}`}>Return {r.id}</Link>
+                    </td>
+                    <td className="text-right">
+                      <StatusBadge status={r.status} />
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </Panel>
+      )}
+
+      <Panel title="Start a return">
+        <div className="box-body">
+          {anythingLeft ? (
+            <ReturnForm orderId={order.id} lines={order.lines} canReturn={order.canReturn} />
+          ) : (
+            <p>Every item of this order is already in a return request.</p>
+          )}
+        </div>
+      </Panel>
+    </Page>
   );
 }

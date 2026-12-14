@@ -33,7 +33,9 @@ export async function saveInspection(id: number, _prev: FormState, formData: For
     refresh(id);
     return { ok: true, message: "Inspection saved." };
   } catch (err) {
-    return toFailure(err);
+    // sent back so the chosen radio buttons stay chosen after the form resets
+    const values = Object.fromEntries(results.map((r) => [`result-${r.returnLineId}`, String(r.result)]));
+    return { ...toFailure(err), values };
   }
 }
 

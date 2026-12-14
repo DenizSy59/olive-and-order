@@ -2,7 +2,7 @@
 
 import { useActionState } from "react";
 import type { Inspection, ReturnStatus } from "@/lib/domain/types";
-import { FieldError, FormMessage } from "../../../_components/FormMessage";
+import { FieldError, fieldProps, FormMessage } from "../../../_components/FormMessage";
 import { emptyState } from "../../../_lib/form-state";
 import { addNote, changeStatus, saveInspection } from "./actions";
 
@@ -17,18 +17,18 @@ const BUTTON_LABELS: Partial<Record<ReturnStatus, string>> = {
 export function StatusForm({ id, next, needsReason }: { id: number; next: ReturnStatus[]; needsReason: boolean }) {
   const [state, formAction, pending] = useActionState(changeStatus.bind(null, id), emptyState);
   return (
-    <form action={formAction} className="stack">
+    <form action={formAction}>
       <FormMessage state={state} />
-      {needsReason && next.length > 0 && (
+      {needsReason && next.length> 0 && (
         <>
           <label htmlFor="reason">Reason or note for this decision</label>
-          <textarea id="reason" name="reason" rows={2} defaultValue={state.values?.reason} />
+          <textarea id="reason" name="reason" className="form-control" {...fieldProps(state, "reason")} rows={2} defaultValue={state.values?.reason} />
           <FieldError state={state} name="reason" />
         </>
       )}
-      <div className="buttons">
+      <div className="btn-toolbar">
         {next.map((to) => (
-          <button key={to} type="submit" name="to" value={to} disabled={pending} className={to === "Rejected" ? "danger" : undefined}>
+          <button key={to} type="submit" name="to" value={to} disabled={pending} className={`btn ${to === "Rejected" ? "btn-danger" : "btn-success"}`}>
             {BUTTON_LABELS[to] ?? to}
           </button>
         ))}
@@ -46,22 +46,35 @@ export function InspectionForm({
 }) {
   const [state, formAction, pending] = useActionState(saveInspection.bind(null, id), emptyState);
   return (
-    <form action={formAction} className="stack">
+    <form action={formAction}>
       <FormMessage state={state} />
       {lines.map((line) => (
-        <fieldset key={line.id}>
-          <legend>
+        <fieldset key={line.id} className="form-group">
+          <legend className="h5">
             {line.quantity} × {line.product}
           </legend>
-          <label className="check">
-            <input type="radio" name={`result-${line.id}`} value="resellable" required /> Resellable
+          <label className="radio-inline">
+            <input
+              type="radio"
+              name={`result-${line.id}`}
+              value="resellable"
+              required
+              defaultChecked={state.values?.[`result-${line.id}`] === "resellable"}
+            />{" "}
+            Resellable
           </label>
-          <label className="check">
-            <input type="radio" name={`result-${line.id}`} value="damaged" /> Damaged
+          <label className="radio-inline">
+            <input
+              type="radio"
+              name={`result-${line.id}`}
+              value="damaged"
+              defaultChecked={state.values?.[`result-${line.id}`] === "damaged"}
+            />{" "}
+            Damaged
           </label>
         </fieldset>
       ))}
-      <button type="submit" disabled={pending}>
+      <button type="submit" className="btn btn-primary" disabled={pending}>
         Save inspection
       </button>
     </form>
@@ -71,12 +84,12 @@ export function InspectionForm({
 export function NoteForm({ id }: { id: number }) {
   const [state, formAction, pending] = useActionState(addNote.bind(null, id), emptyState);
   return (
-    <form action={formAction} className="stack">
+    <form action={formAction}>
       <FormMessage state={state} />
       <label htmlFor="text">New internal note</label>
-      <textarea id="text" name="text" rows={2} defaultValue={state.values?.text} />
+      <textarea id="text" name="text" className="form-control" {...fieldProps(state, "text")} rows={2} defaultValue={state.values?.text} />
       <FieldError state={state} name="text" />
-      <button type="submit" disabled={pending}>
+      <button type="submit" className="btn btn-default" disabled={pending}>
         Add note
       </button>
     </form>
