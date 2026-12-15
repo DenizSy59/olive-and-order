@@ -12,12 +12,14 @@ LIMIT 5 OFFSET 0;
 -- Q2 What can still be returned on order 1901? Rejected requests do not count.
 SELECT l.product,
        l.quantity AS ordered,
-       l.quantity - COALESCE(SUM(rl.quantity), 0) AS remaining
+       l.quantity - COALESCE(SUM(kept.quantity), 0) AS remaining
 FROM order_lines l
-LEFT JOIN return_lines rl
-  ON rl.order_line_id = l.id
- AND NOT EXISTS (SELECT 1 FROM status_history h
-                 WHERE h.return_id = rl.return_id AND h.to_status = 'Rejected')
+LEFT JOIN (
+  SELECT rl.order_line_id, rl.quantity
+  FROM return_lines rl
+  JOIN return_requests r ON r.id = rl.return_id
+  WHERE r.rejected_at IS NULL
+) kept ON kept.order_line_id = l.id
 WHERE l.order_id = 1901
 GROUP BY l.id, l.product, l.quantity
 ORDER BY l.id;

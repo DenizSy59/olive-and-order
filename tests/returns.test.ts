@@ -120,6 +120,42 @@ describe("processing a return", () => {
   });
 });
 
+describe("data model", () => {
+  const query = async (sql: string) => {
+    const client = new pg.Client({ connectionString: testUrl });
+    await client.connect();
+    try {
+      return await client.query(sql);
+    } finally {
+      await client.end();
+    }
+  };
+
+  it("keeps the current status equal to the last history row", async () => {
+    const { id } = await createReturn(ayse, bowls(1));
+    await changeStatus(support, id, { to: "Approved" });
+    await changeStatus(warehouse, id, { to: "Received" });
+    const mismatches = await query(`
+      SELECT r.id FROM return_requests r
+      WHERE r.status <> (SELECT h.to_status FROM status_history h WHERE h.return_id = r.id ORDER BY h.id DESC LIMIT 1)`);
+    expect(mismatches.rowCount).toBe(0);
+  });
+
+  it("stores the moment of rejection and refuses a Rejected request without it", async () => {
+    const { id } = await createReturn(ayse, bowls(1));
+    await changeStatus(support, id, { to: "Rejected" });
+    const saved = await query(`SELECT rejected_at FROM return_requests WHERE id = ${id}`);
+    expect(saved.rows[0].rejected_at).not.toBeNull();
+    await expect(query(`UPDATE return_requests SET rejected_at = NULL WHERE id = ${id}`)).rejects.toMatchObject({ code: "23514" });
+  });
+
+  it("does not keep lookup codes as plain text", async () => {
+    const saved = await query("SELECT lookup_code_hash FROM orders WHERE id = 1901");
+    expect(saved.rows[0].lookup_code_hash).toMatch(/^[0-9a-f]{64}$/);
+    expect(saved.rows[0].lookup_code_hash).not.toContain("OLIVE");
+  });
+});
+
 describe("database constraints", () => {
   it("rejects a return line that mixes two orders even without the application", async () => {
     const client = new pg.Client({ connectionString: testUrl });

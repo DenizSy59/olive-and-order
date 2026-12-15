@@ -21,7 +21,9 @@ private and differs per user. Only the forms are Client Components.
 `status_history`, `special_decisions`, `settings`, `sessions`.
 Added to the SRS list: `sessions` and `users.password_hash` (login),
 `return_requests.reason_category` (the monthly report must count something fixed; the free
-text is kept in `reason`) and `return_lines.order_id` (see decision 1).
+text is kept in `reason`), `return_requests.rejected_at` (decision 3), `return_lines.order_id`
+(decision 1) and `orders.lookup_code_hash` (the SRS says `lookupCode`; only its hash is kept).
+Migrations 007 to 009 were added later, as new files, to improve the model.
 
 ## Key decisions
 1. **The database enforces R1.** `return_lines` carries `order_id` and has two composite
@@ -30,12 +32,20 @@ text is kept in `reason`) and `return_lines.order_id` (see decision 1).
 2. **Lock the order row while creating a return.** Two simultaneous requests are handled one
    after the other, so they cannot both take the last item. Rejected: check, then insert,
    without a lock.
-3. **"Already returned" is calculated, not stored.** A request that was ever rejected is
-   skipped, also after it is closed (its status alone no longer says so).
+3. **"Already returned" is calculated, not stored.** Rejected requests are skipped, also after
+   they are closed. A closed request no longer says "Rejected", so `rejected_at` keeps it, and a
+   `CHECK` makes the database refuse a Rejected request without that date. Rejected: searching
+   the history for a "Rejected" row.
 4. **One list of status changes** (`lib/domain/status.ts`), used by both the buttons and the
    server check.
 5. **Notes cannot leak:** the customer view is built field by field. The escalation note is
    left out too; the customer sees only the final decision and its reason.
+
+## Trade-offs I accepted
+- `return_lines.order_id` repeats what `return_requests` already knows. It exists only so that
+  the two composite foreign keys can prove the line belongs to the order (decision 1).
+- The current status is stored in `return_requests.status` and also as the last row of
+  `status_history`. They change in one transaction, and a test checks that they stay equal.
 
 ## How data is protected
 Every service call checks role and owner. Passwords are hashed with scrypt; the session
@@ -44,7 +54,8 @@ logged on the server and replaced by a general message.
 
 ## Risks and limits
 - No limit on repeated lookup-code or password attempts. Needed before real use.
-- The sample lookup codes are easy to guess; real ones must be random.
+- Lookup codes are stored as SHA-256 hashes, which only protects random codes. The sample ones
+  (`OLIVE-<order number>`) are easy to guess; real ones must be random.
 - Rule R3 as written means one approved special case lets the customer return other items of
   the same order later, also outside the window.
 - Pages show "not allowed" as a screen with HTTP 200; the exact status codes come from the API.

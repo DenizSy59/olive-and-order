@@ -1,7 +1,7 @@
 import "server-only";
-import { and, asc, desc, eq, notExists, sql, sum } from "drizzle-orm";
+import { and, asc, desc, eq, isNull, sum } from "drizzle-orm";
 import { getDb } from "../db/client";
-import { orderLines, orders, returnLines, statusHistory } from "../db/schema";
+import { orderLines, orders, returnLines, returnRequests } from "../db/schema";
 import type { Executor } from "./db";
 
 export async function findById(id: number, db: Executor = getDb()) {
@@ -25,24 +25,14 @@ export async function linesByOrder(orderId: number, db: Executor = getDb()) {
 
 /**
  * "Already returned" per order line, added up from return_lines (never stored).
- * A request that was rejected does not count, even after it has been closed,
- * so we look in the history and not only at the current status.
+ * Rejected requests do not count, also after they were closed: rejected_at stays set.
  */
 export async function returnedQuantities(orderId: number, db: Executor = getDb()): Promise<Map<number, number>> {
   const rows = await db
     .select({ orderLineId: returnLines.orderLineId, total: sum(returnLines.quantity) })
     .from(returnLines)
-    .where(
-      and(
-        eq(returnLines.orderId, orderId),
-        notExists(
-          db
-            .select({ one: sql`1` })
-            .from(statusHistory)
-            .where(and(eq(statusHistory.returnId, returnLines.returnId), eq(statusHistory.toStatus, "Rejected"))),
-        ),
-      ),
-    )
+    .innerJoin(returnRequests, eq(returnRequests.id, returnLines.returnId))
+    .where(and(eq(returnLines.orderId, orderId), isNull(returnRequests.rejectedAt)))
     .groupBy(returnLines.orderLineId);
   return new Map(rows.map((r) => [r.orderLineId, Number(r.total)]));
 }

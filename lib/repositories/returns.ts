@@ -37,7 +37,9 @@ export async function lockById(id: number, tx: Executor) {
 }
 
 export async function setStatus(id: number, status: ReturnStatus, tx: Executor) {
-  await tx.update(returnRequests).set({ status }).where(eq(returnRequests.id, id));
+  // undefined leaves rejected_at as it was
+  const rejectedAt = status === "Rejected" ? new Date() : undefined;
+  await tx.update(returnRequests).set({ status, rejectedAt }).where(eq(returnRequests.id, id));
 }
 
 export async function lines(returnId: number, db: Executor = getDb()) {
