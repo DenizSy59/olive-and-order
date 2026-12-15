@@ -16,7 +16,7 @@ export const orders = pgTable("orders", {
   id: serial("id").primaryKey(),
   customerId: integer("customer_id").notNull(),
   orderDate: date("order_date", { mode: "string" }).notNull(),
-  lookupCode: text("lookup_code").notNull(),
+  lookupCodeHash: text("lookup_code_hash").notNull(),
 });
 
 export const orderLines = pgTable("order_lines", {
@@ -36,6 +36,7 @@ export const returnRequests = pgTable("return_requests", {
   isSpecialCase: boolean("is_special_case").notNull().default(false),
   customerExplanation: text("customer_explanation"),
   createdAt: when("created_at"),
+  rejectedAt: timestamp("rejected_at", { withTimezone: true }),
 });
 
 export const returnLines = pgTable("return_lines", {

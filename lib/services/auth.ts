@@ -47,10 +47,15 @@ export async function login(input: unknown) {
 export async function openWithLookupCode(input: unknown) {
   const { orderId, lookupCode } = parseInput(LookupSchema, input);
   const order = await ordersRepo.findById(orderId);
-  if (!order || !sameText(order.lookupCode, lookupCode.toUpperCase())) {
+  if (!order || !sameText(order.lookupCodeHash, hashLookupCode(lookupCode))) {
     throw new AppError(401, "The order number or lookup code is wrong.");
   }
   return { token: await startSession({ orderId: order.id }), orderId: order.id };
+}
+
+/** The same hash the database migration made: SHA-256 of the upper-case code. */
+export function hashLookupCode(code: string) {
+  return createHash("sha256").update(code.trim().toUpperCase()).digest("hex");
 }
 
 function sameText(a: string, b: string) {
