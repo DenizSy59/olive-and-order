@@ -32,7 +32,7 @@ Start from nothing (deletes this project's database): `docker compose down -v`, 
 
 ## Sample data
 
-Open an order with its lookup code on the start page:
+Open an order with its lookup code on the start page (the database keeps only a hash of each code):
 
 | Order | Lookup code | Customer | Age |
 |---|---|---|---|
