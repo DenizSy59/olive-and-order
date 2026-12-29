@@ -7,7 +7,7 @@ import { type Executor, inTransaction } from "../repositories/db";
 import * as ordersRepo from "../repositories/orders";
 import * as records from "../repositories/records";
 import * as returnsRepo from "../repositories/returns";
-import { BulkReceiveSchema, ChangeStatusSchema, CreateReturnSchema, IdSchema, InspectionSchema, NoteSchema, PageSchema, parseInput, SearchSchema, ShipmentSchema } from "../schemas";
+import { BulkReceiveSchema, ChangeStatusSchema, CreateReturnSchema, DateSchema, IdSchema, InspectionSchema, NoteSchema, PageSchema, parseInput, SearchSchema, ShipmentSchema } from "../schemas";
 import { requireOrderOwner, requireRole, requireViewer } from "./access";
 import { getWindowDays } from "./settings";
 
@@ -370,7 +370,7 @@ export async function getStaffView(viewer: Viewer | null, rawId: unknown) {
   };
 }
 
-export async function listQueue(viewer: Viewer | null, query: { page?: unknown; status?: unknown; q?: unknown }) {
+export async function listQueue(viewer: Viewer | null, query: { page?: unknown; status?: unknown; q?: unknown; from?: unknown; to?: unknown }) {
   const { role } = requireRole(viewer, ...STAFF);
   const only = role === "warehouse" ? WAREHOUSE_STATUSES : undefined;
   const statuses: readonly ReturnStatus[] = only ?? STATUSES;
@@ -378,8 +378,12 @@ export async function listQueue(viewer: Viewer | null, query: { page?: unknown; 
   const status = statuses.find((s) => s === query.status);
   const page = PageSchema.parse(query.page ?? 1);
   const search = SearchSchema.parse(query.q ?? "");
-  const { items, total } = await returnsRepo.listQueue({ page, pageSize: QUEUE_PAGE_SIZE, status, search, only });
-  return { items, total, page, status, statuses, search, pageCount: Math.max(1, Math.ceil(total / QUEUE_PAGE_SIZE)) };
+  // support and the administrator can also narrow the list by the day a request was made
+  const byDate = role !== "warehouse";
+  const from = byDate ? DateSchema.parse(query.from) : undefined;
+  const to = byDate ? DateSchema.parse(query.to) : undefined;
+  const { items, total } = await returnsRepo.listQueue({ page, pageSize: QUEUE_PAGE_SIZE, status, search, only, createdFrom: from ? localDay(from) : undefined, createdBefore: to ? localDay(to, 1) : undefined });
+  return { items, total, page, status, statuses, search, byDate, from, to, pageCount: Math.max(1, Math.ceil(total / QUEUE_PAGE_SIZE)) };
 }
 
 export async function reasonReport(viewer: Viewer | null, now = new Date()) {
@@ -395,9 +399,15 @@ export async function reasonReport(viewer: Viewer | null, now = new Date()) {
   };
 }
 
+/** The moment a YYYY-MM-DD day begins in the shop's time zone, or the day `later` days after it. */
+function localDay(isoDate: string, later = 0): Date {
+  const [year = 0, month = 1, day = 1] = isoDate.split("-").map(Number);
+  return localMidnight(year, month, day + later);
+}
+
 /** The moment the 1st of a month begins in the shop's time zone. */
-function localMidnight(year: number, month: number): Date {
-  const guess = new Date(Date.UTC(year, month - 1, 1));
+function localMidnight(year: number, month: number, day = 1): Date {
+  const guess = new Date(Date.UTC(year, month - 1, day));
   const timeZone = process.env.APP_TIMEZONE ?? "Europe/Nicosia";
   const parts = new Intl.DateTimeFormat("en-US", { timeZone, timeZoneName: "longOffset" }).formatToParts(guess);
   const match = /GMT([+-])(\d{2}):(\d{2})/.exec(parts.find((p) => p.type === "timeZoneName")?.value ?? "");

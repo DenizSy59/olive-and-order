@@ -10,6 +10,8 @@ const UNSTORABLE = "Remove the unusual characters.";
 export const IdSchema = z.coerce.number().int().positive().max(2_147_483_647);
 // an unusable search is ignored, like an unknown status filter
 export const SearchSchema = z.string().trim().max(50).refine(storable).catch("");
+// a date from a date field; anything else is ignored
+export const DateSchema = z.iso.date().optional().catch(undefined);
 export const PageSchema = z.coerce.number().int().min(1).max(100_000).catch(1);
 
 export const LookupSchema = z.object({

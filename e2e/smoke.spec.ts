@@ -276,3 +276,11 @@ test("the warehouse confirms several arrived returns at once", async ({ browser 
   await expect(warehouse.getByText("2 returns marked arrived and OK.")).toBeVisible();
   await expect(warehouse.getByRole("link", { name: "Return 3" })).toHaveCount(0); // no longer Approved
 });
+
+test("support filters the queue by date", async ({ browser }) => {
+  const support = await logIn(browser, "support@example.com");
+  await open(support, "/staff");
+  await support.getByLabel("to", { exact: true }).fill("2000-01-01");
+  await support.getByRole("button", { name: "Search" }).click();
+  await expect(support.getByText("No requests match this search.")).toBeVisible();
+});

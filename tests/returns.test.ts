@@ -211,6 +211,16 @@ describe("undoing a mistaken approval", () => {
 });
 
 describe("processing a return", () => {
+  it("finds requests by item name and by the day they were made", async () => {
+    const { id } = await createReturn(ayse, bowls(1));
+    const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Nicosia" }).format(new Date());
+    expect((await staffQueue(support, { q: "ceramic" })).items.map((i) => i.id)).toContain(id);
+    expect((await staffQueue(support, { q: "no such item" })).total).toBe(0);
+    expect((await staffQueue(admin, { from: today, to: today })).items.map((i) => i.id)).toEqual([id]);
+    expect((await staffQueue(support, { to: "2000-01-01" })).total).toBe(0);
+    expect((await staffQueue(support, { from: "not a date" })).total).toBe(10);
+  });
+
   it("lets the warehouse confirm several returns at once, each on its own", async () => {
     // sample data: 3 and 4 are Approved, 5 is Received, 1 is still Requested
     await expect(receiveAsOk(support, { ids: [3] })).rejects.toMatchObject({ status: 403 });

@@ -115,17 +115,23 @@ export async function listForOrder(orderId: number) {
 }
 
 /** One page of the staff queue, newest first, plus the total for the pager. */
-export async function listQueue({ page, pageSize, status, search, only }: { page: number; pageSize: number; status?: ReturnStatus; search?: string; only?: readonly ReturnStatus[] }) {
-  // digits (with or without "#") are an order number, anything else is part of a customer's name
+export async function listQueue({ page, pageSize, status, search, only, createdFrom, createdBefore }: { page: number; pageSize: number; status?: ReturnStatus; search?: string; only?: readonly ReturnStatus[]; createdFrom?: Date; createdBefore?: Date }) {
+  // digits (with or without "#") are an order number, anything else is part of a customer's name or of an item's name
   const digits = search?.replace(/^#/, "") ?? "";
   const match = !search
     ? {}
     : /^\d{1,9}$/.test(digits)
       ? { orderId: Number(digits) }
-      : { order: { customer: { name: { contains: search, mode: "insensitive" as const } } } };
+      : {
+          OR: [
+            { order: { customer: { name: { contains: search, mode: "insensitive" as const } } } },
+            { lines: { some: { orderLine: { product: { contains: search, mode: "insensitive" as const } } } } },
+          ],
+        };
   // `only` limits the list to the statuses a role works with
   const wanted = status ?? (only && { in: [...only] });
-  const where = { ...(wanted ? { status: wanted } : {}), ...match };
+  const created = createdFrom || createdBefore ? { createdAt: { gte: createdFrom, lt: createdBefore } } : {};
+  const where = { ...(wanted ? { status: wanted } : {}), ...match, ...created };
   const [rows, total] = await Promise.all([
     getDb().returnRequest.findMany({
       where,

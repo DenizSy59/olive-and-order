@@ -10,16 +10,22 @@ import BulkForm from "./BulkForm";
 
 export const metadata: Metadata = { title: "Return queue" };
 
-export default async function QueuePage({ searchParams }: { searchParams: Promise<{ page?: string; status?: string; q?: string }> }) {
+export default async function QueuePage({ searchParams }: { searchParams: Promise<{ page?: string; status?: string; q?: string; from?: string; to?: string }> }) {
   const query = await searchParams;
   const viewer = await getViewer();
   const { data: queue, problem } = await load(() => listQueue(viewer, query));
   if (problem) return <Problem problem={problem} />;
 
-  // the status filter and the search stay when moving between pages
+  const filters = {
+    ...(queue.search ? { q: queue.search } : {}),
+    ...(queue.from ? { from: queue.from } : {}),
+    ...(queue.to ? { to: queue.to } : {}),
+  };
+  const filtered = Object.keys(filters).length > 0;
+  // the status filter, the search and the dates stay when moving between pages
   const params = (page: number, status = queue.status) => ({
     ...(status ? { status } : {}),
-    ...(queue.search ? { q: queue.search } : {}),
+    ...filters,
     page: String(page),
   });
   const href = (page: number, status = queue.status) => ({ pathname: "/staff", query: params(page, status) });
@@ -35,7 +41,7 @@ export default async function QueuePage({ searchParams }: { searchParams: Promis
         <h2 className="box-title">{queue.total} requests</h2>
       </div>
       {queue.items.length === 0 ? (
-        <div className="box-body">{queue.search ? `No requests match "${queue.search}".` : "No requests here."}</div>
+        <div className="box-body">{filtered ? "No requests match this search." : "No requests here."}</div>
       ) : (
         <div className="box-body table-responsive no-padding">
           <table className="table table-hover table-striped">
@@ -96,7 +102,7 @@ export default async function QueuePage({ searchParams }: { searchParams: Promis
   return (
     <Page title="Return queue">
       <nav aria-label="Filter by status" className="filters">
-        <Link href={queue.search ? { pathname: "/staff", query: { q: queue.search } } : "/staff"} className={`btn btn-sm btn-flat ${queue.status ? "btn-default" : "btn-primary"}`} aria-current={queue.status ? undefined : "page"}>
+        <Link href={{ pathname: "/staff", query: filters }} className={`btn btn-sm btn-flat ${queue.status ? "btn-default" : "btn-primary"}`} aria-current={queue.status ? undefined : "page"}>
           All
         </Link>{" "}
         {queue.statuses.map((status) => (
@@ -109,12 +115,20 @@ export default async function QueuePage({ searchParams }: { searchParams: Promis
       {/* a plain GET form: the search is in the address, so it survives a refresh */}
       <form action="/staff" role="search" className="form-inline">
         {queue.status && <input type="hidden" name="status" value={queue.status} />}
-        <label htmlFor="q">Search by order number or customer name</label>{" "}
+        <label htmlFor="q">Search by order number, customer name or item</label>{" "}
         <input key={queue.search} id="q" name="q" type="search" maxLength={50} defaultValue={queue.search} className="form-control" />{" "}
+        {queue.byDate && (
+          <>
+            <label htmlFor="from">Requested from</label>{" "}
+            <input key={`from-${queue.from}`} id="from" name="from" type="date" defaultValue={queue.from} className="form-control" />{" "}
+            <label htmlFor="to">to</label>{" "}
+            <input key={`to-${queue.to}`} id="to" name="to" type="date" defaultValue={queue.to} className="form-control" />{" "}
+          </>
+        )}
         <button type="submit" className="btn btn-primary">
           Search
         </button>{" "}
-        {queue.search && <Link href={queue.status ? { pathname: "/staff", query: { status: queue.status } } : "/staff"}>Clear</Link>}
+        {filtered && <Link href={queue.status ? { pathname: "/staff", query: { status: queue.status } } : "/staff"}>Clear</Link>}
       </form>
 
       {bulk ? <BulkForm>{list}</BulkForm> : list}
