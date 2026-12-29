@@ -24,6 +24,12 @@ export async function verifyPassword(password: string, stored: string) {
   return timingSafeEqual(actual, expected);
 }
 
+export async function hashPassword(password: string) {
+  const salt = randomBytes(16).toString("hex");
+  const hash = await scryptAsync(password, salt, 64);
+  return `scrypt$${salt}$${hash.toString("hex")}`;
+}
+
 // Only a hash of the token is stored, so a leaked sessions table cannot be replayed.
 const hashToken = (token: string) => createHash("sha256").update(token).digest("hex");
 
@@ -43,7 +49,7 @@ export async function login(input: unknown) {
   const user = await usersRepo.findByEmail(email);
   // same message for both cases, so nobody can find out which emails exist
   const matches = await verifyPassword(password, user?.passwordHash ?? NO_USER_HASH);
-  if (!user || !matches) {
+  if (!user || !matches || !user.active) {
     throw new AppError(401, "Wrong email or password.");
   }
   clearAttempts(`login:${email}`);

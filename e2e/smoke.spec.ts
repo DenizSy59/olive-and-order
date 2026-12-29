@@ -26,7 +26,7 @@ async function logIn(browser: Browser, email: string) {
 
 async function openOrder(browser: Browser, order: string, code: string) {
   const page = await newPage(browser);
-  await open(page, "/");
+  await open(page, "/find-order");
   await page.getByLabel("Order number").fill(order);
   await page.getByLabel("Lookup code").fill(code);
   await page.getByRole("button", { name: "Open my order" }).click();
@@ -52,7 +52,7 @@ test("smoke: clean console, field errors, keyboard only, data survives a refresh
   page.on("pageerror", (error) => errors.push(error.message));
   page.on("console", (message) => message.type() === "error" && errors.push(message.text()));
 
-  await open(page, "/");
+  await open(page, "/find-order");
   await page.keyboard.press("Tab"); // skip link
   await expect(page.getByRole("link", { name: "Skip to content" })).toBeFocused();
   await page.getByLabel("Order number").focus();
@@ -80,7 +80,7 @@ test("smoke: clean console, field errors, keyboard only, data survives a refresh
 });
 
 test("1 a wrong lookup code is refused", async ({ page }) => {
-  await open(page, "/");
+  await open(page, "/find-order");
   await page.getByLabel("Order number").fill("1901");
   await page.getByLabel("Lookup code").fill("WRONG");
   await page.getByRole("button", { name: "Open my order" }).click();
@@ -248,7 +248,7 @@ test("support searches the queue", async ({ browser }) => {
   const support = await logIn(browser, "support@example.com");
   await support.getByRole("searchbox").fill("1801");
   await support.getByRole("button", { name: "Search" }).click();
-  await expect(support.getByText("Page 1 of 1 (1 requests)")).toBeVisible();
+  await expect(support.getByText("Page 1 of 1 (1 request)")).toBeVisible();
   await expect(support.getByRole("link", { name: "Return 1", exact: true })).toBeVisible();
 });
 
@@ -270,6 +270,8 @@ test("the customer deletes a waiting request", async ({ browser }) => {
 test("the warehouse confirms several arrived returns at once", async ({ browser }) => {
   const warehouse = await logIn(browser, "warehouse@example.com");
   await open(warehouse, "/staff?status=Approved&q=elif");
+  await warehouse.getByRole("button", { name: "Arrived and OK" }).click();
+  await expect(warehouse.getByText("Tick at least one return.")).toBeVisible();
   await warehouse.getByLabel("Select return 3").check();
   await warehouse.getByLabel("Select return 4").check();
   await warehouse.getByRole("button", { name: "Arrived and OK" }).click();
@@ -280,7 +282,42 @@ test("the warehouse confirms several arrived returns at once", async ({ browser 
 test("support filters the queue by date", async ({ browser }) => {
   const support = await logIn(browser, "support@example.com");
   await open(support, "/staff");
-  await support.getByLabel("to", { exact: true }).fill("2000-01-01");
+  await support.getByLabel("To", { exact: true }).fill("2000-01-01");
   await support.getByRole("button", { name: "Search" }).click();
   await expect(support.getByText("No requests match this search.")).toBeVisible();
+});
+
+test("the administrator adds a person and turns the account off", async ({ browser }) => {
+  const admin = await logIn(browser, "admin@example.com");
+  await open(admin, "/admin/people");
+  await admin.getByRole("button", { name: "Add person" }).click();
+  await expect(admin.getByText("Choose a role.")).toBeVisible(); // an empty form says why
+  await admin.getByLabel("Name", { exact: true }).fill("Nil Kurt");
+  await admin.getByLabel("Email").fill("nil@example.com");
+  await admin.getByLabel("Role", { exact: true }).selectOption("warehouse");
+  await admin.getByLabel("First password").fill(PASSWORD);
+  await admin.getByRole("button", { name: "Add person" }).click();
+  await expect(admin.getByText("Nil Kurt was added.")).toBeVisible();
+
+  const nil = await logIn(browser, "nil@example.com");
+  await expect(nil.getByRole("heading", { name: "Return queue" })).toBeVisible();
+
+  await admin.getByRole("button", { name: "Turn off Nil Kurt" }).click();
+  await expect(admin.getByText("Account turned off.")).toBeVisible();
+  await nil.reload();
+  await expect(nil.getByRole("button", { name: "Sign out" })).toHaveCount(0);
+
+  const support = await logIn(browser, "support@example.com");
+  await open(support, "/admin/people");
+  await expect(support.getByRole("heading", { name: "Not allowed" })).toBeVisible();
+});
+
+test("the start page has the login and a way to search an order", async ({ page }) => {
+  await open(page, "/login"); // the old address still works
+  await expect(page.getByRole("button", { name: "Log in" })).toBeVisible();
+  await page.getByRole("link", { name: "Forgot your password?" }).click();
+  await expect(page.getByText("Ask the administrator")).toBeVisible();
+  await page.getByRole("link", { name: "Back to log in" }).click();
+  await page.getByRole("link", { name: "Search my order" }).click();
+  await expect(page.getByLabel("Order number")).toBeVisible();
 });

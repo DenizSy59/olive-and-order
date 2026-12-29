@@ -1,7 +1,7 @@
 // Zod checks for everything that comes from outside (forms, URLs, API bodies).
 import { z } from "zod";
 import { AppError } from "./errors";
-import { CARRIERS, INSPECTIONS, OUTCOMES, REASON_CATEGORIES, STATUSES } from "./domain/types";
+import { CARRIERS, INSPECTIONS, OUTCOMES, REASON_CATEGORIES, ROLES, STAFF_ROLES, STATUSES } from "./domain/types";
 
 // PostgreSQL cannot store a zero byte, and half of a surrogate pair is not valid UTF-8.
 const storable = (value: string) => !value.includes("\u0000") && !/\p{Cs}/u.test(value);
@@ -23,6 +23,22 @@ export const LoginSchema = z.object({
   email: z.string().trim().toLowerCase().pipe(z.email("Enter a valid email address.")),
   password: z.string().min(1, "Enter your password.").max(200),
 });
+
+const NewPassword = z.string().min(10, "Use at least 10 characters.").max(200, "Use at most 200 characters.");
+
+export const NewPersonSchema = z.object({
+  name: z.string().trim().min(2, "Enter the person's name.").max(100, "Use at most 100 characters.").refine(storable, UNSTORABLE),
+  // saved the same way the login form reads it
+  email: z.string().trim().toLowerCase().max(200).pipe(z.email("Enter a valid email address.")),
+  role: z.enum(ROLES, { error: "Choose a role." }),
+  password: NewPassword,
+});
+
+export const PasswordSchema = z.object({ password: NewPassword });
+
+export const StaffRoleSchema = z.object({ role: z.enum(STAFF_ROLES, { error: "Choose a staff role." }) });
+
+export const ActiveSchema = z.object({ active: z.enum(["true", "false"]).transform((v) => v === "true") });
 
 export const CreateReturnSchema = z
   .object({

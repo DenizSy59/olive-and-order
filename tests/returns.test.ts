@@ -218,6 +218,7 @@ describe("processing a return", () => {
     expect((await staffQueue(support, { q: "no such item" })).total).toBe(0);
     expect((await staffQueue(admin, { from: today, to: today })).items.map((i) => i.id)).toEqual([id]);
     expect((await staffQueue(support, { to: "2000-01-01" })).total).toBe(0);
+    expect((await staffQueue(support, { from: today, to: "2000-01-01" })).from).toBe("2000-01-01");
     expect((await staffQueue(support, { from: "not a date" })).total).toBe(10);
   });
 

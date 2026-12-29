@@ -1,5 +1,6 @@
 export const ROLES = ["customer", "support", "warehouse", "admin"] as const;
 export type Role = (typeof ROLES)[number];
+export const STAFF_ROLES = ["support", "warehouse", "admin"] as const;
 
 export const STATUSES = [
   "Requested",
@@ -38,6 +39,8 @@ export const INSPECTIONS = ["resellable", "damaged"] as const;
 export type Inspection = (typeof INSPECTIONS)[number];
 
 export type User = { id: number; name: string; email: string; role: Role };
+/** An account as the administrator sees it. */
+export type Person = User & { active: boolean };
 
 /** Who is asking: a logged-in user, or someone who opened one order with its lookup code. */
 export type Viewer = { kind: "user"; user: User } | { kind: "guest"; orderId: number; customerId: number };

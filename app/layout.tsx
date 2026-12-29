@@ -42,7 +42,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
                 ) : (
                   <ul className="nav navbar-nav">
                     <li>
-                      <Link href="/login">Log in</Link>
+                      <Link href="/">Log in</Link>
                     </li>
                   </ul>
                 )}
@@ -64,6 +64,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
                           Return queue
                         </NavLink>
                         {(role === "support" || role === "admin") && <NavLink href="/staff/report">Reasons report</NavLink>}
+                        {role === "admin" && <NavLink href="/admin/people">People</NavLink>}
                         {role === "admin" && <NavLink href="/admin/settings">Settings</NavLink>}
                       </>
                     )}

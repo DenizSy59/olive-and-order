@@ -18,6 +18,8 @@ export async function receiveAsOk(_prev: FormState, formData: FormData): Promise
     const problems = failed.map((f) => `Return ${f.id}: ${f.message}`).join(" ");
     return { ok: failed.length === 0, message: problems ? `${marked} ${problems}` : marked };
   } catch (err) {
-    return toFailure(err);
+    const { errors, ...failure } = toFailure(err);
+    // the list has no field to put "tick at least one" beside, so it becomes the message
+    return { ...failure, message: errors?.ids?.[0] ?? failure.message };
   }
 }

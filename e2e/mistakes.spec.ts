@@ -18,7 +18,7 @@ async function fill(page: Page, item: string, quantity: string) {
 }
 
 test("double click, a stale second tab and signing out half way", async ({ page }) => {
-  await open(page, "/");
+  await open(page, "/find-order");
   await page.getByLabel("Order number").fill("1901");
   await page.getByLabel("Lookup code").fill("  olive-1901  "); // spaces and small letters are fine
   await page.getByRole("button", { name: "Open my order" }).click();
@@ -39,7 +39,7 @@ test("double click, a stale second tab and signing out half way", async ({ page 
   await expect(second.locator(".error-box")).toContainText("is still waiting");
 
   await page.getByRole("button", { name: "Sign out" }).click();
-  await expect(page.getByRole("button", { name: "Open my order" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Log in" })).toBeVisible();
   await fill(second, "Ceramic bowl", "1");
   await second.getByRole("button", { name: "Start return" }).click();
   await expect(second.locator(".error-box")).toContainText("Please log in");

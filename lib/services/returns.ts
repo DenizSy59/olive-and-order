@@ -380,8 +380,9 @@ export async function listQueue(viewer: Viewer | null, query: { page?: unknown; 
   const search = SearchSchema.parse(query.q ?? "");
   // support and the administrator can also narrow the list by the day a request was made
   const byDate = role !== "warehouse";
-  const from = byDate ? DateSchema.parse(query.from) : undefined;
-  const to = byDate ? DateSchema.parse(query.to) : undefined;
+  let from = byDate ? DateSchema.parse(query.from) : undefined;
+  let to = byDate ? DateSchema.parse(query.to) : undefined;
+  if (from && to && from > to) [from, to] = [to, from]; // the two dates were filled in the wrong way round
   const { items, total } = await returnsRepo.listQueue({ page, pageSize: QUEUE_PAGE_SIZE, status, search, only, createdFrom: from ? localDay(from) : undefined, createdBefore: to ? localDay(to, 1) : undefined });
   return { items, total, page, status, statuses, search, byDate, from, to, pageCount: Math.max(1, Math.ceil(total / QUEUE_PAGE_SIZE)) };
 }

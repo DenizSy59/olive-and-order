@@ -35,10 +35,12 @@ export default async function QueuePage({ searchParams }: { searchParams: Promis
   }
 
   const bulk = viewer?.kind === "user" && viewer.user.role === "warehouse";
+  const canTick = queue.items.some((item) => item.status === "Approved" || item.status === "Received");
+  const count = `${queue.total} ${queue.total === 1 ? "request" : "requests"}`;
   const list = (
     <div className="box box-primary">
       <div className="box-header with-border">
-        <h2 className="box-title">{queue.total} requests</h2>
+        <h2 className="box-title">{count}</h2>
       </div>
       {queue.items.length === 0 ? (
         <div className="box-body">{filtered ? "No requests match this search." : "No requests here."}</div>
@@ -83,7 +85,7 @@ export default async function QueuePage({ searchParams }: { searchParams: Promis
       )}
       <div className="box-footer clearfix">
         <span className="pull-left text-muted">
-          Page {queue.page} of {queue.pageCount} ({queue.total} requests)
+          Page {queue.page} of {queue.pageCount} ({count})
         </span>
         <nav aria-label="Pages">
           <ul className="pagination pagination-sm no-margin pull-right">
@@ -113,25 +115,27 @@ export default async function QueuePage({ searchParams }: { searchParams: Promis
       </nav>
 
       {/* a plain GET form: the search is in the address, so it survives a refresh */}
-      <form action="/staff" role="search" className="form-inline">
+      <form action="/staff" role="search" className="queue-search">
         {queue.status && <input type="hidden" name="status" value={queue.status} />}
-        <label htmlFor="q">Search by order number, customer name or item</label>{" "}
-        <input key={queue.search} id="q" name="q" type="search" maxLength={50} defaultValue={queue.search} className="form-control" />{" "}
+        <label htmlFor="q" className="sr-only">
+          Search by order number, customer name or item
+        </label>
+        <input key={queue.search} id="q" name="q" type="search" maxLength={50} defaultValue={queue.search} placeholder="Order number, name or item" className="form-control" />
         {queue.byDate && (
           <>
-            <label htmlFor="from">Requested from</label>{" "}
-            <input key={`from-${queue.from}`} id="from" name="from" type="date" defaultValue={queue.from} className="form-control" />{" "}
-            <label htmlFor="to">to</label>{" "}
-            <input key={`to-${queue.to}`} id="to" name="to" type="date" defaultValue={queue.to} className="form-control" />{" "}
+            <label htmlFor="from">From</label>
+            <input key={`from-${queue.from}`} id="from" name="from" type="date" defaultValue={queue.from} className="form-control" />
+            <label htmlFor="to">To</label>
+            <input key={`to-${queue.to}`} id="to" name="to" type="date" defaultValue={queue.to} className="form-control" />
           </>
         )}
         <button type="submit" className="btn btn-primary">
           Search
-        </button>{" "}
+        </button>
         {filtered && <Link href={queue.status ? { pathname: "/staff", query: { status: queue.status } } : "/staff"}>Clear</Link>}
       </form>
 
-      {bulk ? <BulkForm>{list}</BulkForm> : list}
+      {bulk ? <BulkForm canTick={canTick}>{list}</BulkForm> : list}
     </Page>
   );
 }

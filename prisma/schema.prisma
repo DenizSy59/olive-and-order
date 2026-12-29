@@ -18,6 +18,7 @@ model User {
   email            String            @unique
   role             String
   passwordHash     String            @map("password_hash")
+  active           Boolean           @default(true)
   notes            Note[]
   orders           Order[]
   sessions         Session[]
