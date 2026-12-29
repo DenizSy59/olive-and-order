@@ -8,7 +8,7 @@ import { returnedQuantities } from "@/lib/repositories/orders";
 import { listQueue } from "@/lib/repositories/returns";
 import { openWithLookupCode } from "@/lib/services/auth";
 import { getOrderForViewer } from "@/lib/services/orders";
-import { addNote, changeStatus, createReturn, deleteReturn, getCustomerView, inspect, getStaffView, listQueue as staffQueue, sendBack, updateReturn } from "@/lib/services/returns";
+import { addNote, changeStatus, createReturn, deleteReturn, getCustomerView, inspect, getStaffView, listQueue as staffQueue, receiveAsOk, sendBack, updateReturn } from "@/lib/services/returns";
 import { setWindowDays } from "@/lib/services/settings";
 import { seed } from "../scripts/db.mjs";
 import { testUrl } from "./test-db";
@@ -211,6 +211,20 @@ describe("undoing a mistaken approval", () => {
 });
 
 describe("processing a return", () => {
+  it("lets the warehouse confirm several returns at once, each on its own", async () => {
+    // sample data: 3 and 4 are Approved, 5 is Received, 1 is still Requested
+    await expect(receiveAsOk(support, { ids: [3] })).rejects.toMatchObject({ status: 403 });
+    await expect(receiveAsOk(warehouse, { ids: [] })).rejects.toMatchObject({ status: 400 });
+    const { done, failed } = await receiveAsOk(warehouse, { ids: ["3", "4", "5", "1", "3"] });
+    expect(done).toEqual([3, 4, 5]);
+    expect(failed.map((f) => f.id)).toEqual([1]);
+    const view = await getStaffView(warehouse, 3);
+    expect(view.status).toBe("Inspected");
+    expect(view.lines.every((l) => l.inspection === "resellable")).toBe(true);
+    expect(view.history.slice(-2).map((h) => h.to)).toEqual(["Received", "Inspected"]);
+    expect((await getStaffView(warehouse, 1)).status).toBe("Requested");
+  });
+
   it("walks the whole path and refuses Inspected before Received", async () => {
     const { id } = await createReturn(ayse, bowls(1));
     await changeStatus(support, id, { to: "Approved" });

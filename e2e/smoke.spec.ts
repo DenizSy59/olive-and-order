@@ -266,3 +266,13 @@ test("the customer deletes a waiting request", async ({ browser }) => {
   await expect(page.getByText(`Return ${id} was deleted.`)).toBeVisible();
   await expect(page.getByRole("link", { name: `Return ${id}`, exact: true })).toHaveCount(0);
 });
+
+test("the warehouse confirms several arrived returns at once", async ({ browser }) => {
+  const warehouse = await logIn(browser, "warehouse@example.com");
+  await open(warehouse, "/staff?status=Approved&q=elif");
+  await warehouse.getByLabel("Select return 3").check();
+  await warehouse.getByLabel("Select return 4").check();
+  await warehouse.getByRole("button", { name: "Arrived and OK" }).click();
+  await expect(warehouse.getByText("2 returns marked arrived and OK.")).toBeVisible();
+  await expect(warehouse.getByRole("link", { name: "Return 3" })).toHaveCount(0); // no longer Approved
+});

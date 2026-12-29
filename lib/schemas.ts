@@ -67,6 +67,10 @@ export const InspectionSchema = z.object({
     .min(1),
 });
 
+export const BulkReceiveSchema = z.object({
+  ids: z.array(IdSchema).min(1, "Tick at least one return.").max(50),
+});
+
 export const NoteSchema = z.object({
   text: z.string().trim().min(1, "Write a note first.").max(1000).refine(storable, UNSTORABLE),
 });

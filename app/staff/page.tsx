@@ -6,6 +6,7 @@ import { listQueue } from "@/lib/services/returns";
 import { Page, Problem, SpecialLabel, StatusBadge } from "../_components/ui";
 import { formatDateTime } from "../_lib/format";
 import { load } from "../_lib/load";
+import BulkForm from "./BulkForm";
 
 export const metadata: Metadata = { title: "Return queue" };
 
@@ -26,6 +27,71 @@ export default async function QueuePage({ searchParams }: { searchParams: Promis
   if (queue.page > queue.pageCount) {
     redirect(`/staff?${new URLSearchParams(params(queue.pageCount))}`);
   }
+
+  const bulk = viewer?.kind === "user" && viewer.user.role === "warehouse";
+  const list = (
+    <div className="box box-primary">
+      <div className="box-header with-border">
+        <h2 className="box-title">{queue.total} requests</h2>
+      </div>
+      {queue.items.length === 0 ? (
+        <div className="box-body">{queue.search ? `No requests match "${queue.search}".` : "No requests here."}</div>
+      ) : (
+        <div className="box-body table-responsive no-padding">
+          <table className="table table-hover table-striped">
+            <thead>
+              <tr>
+                {bulk && <th scope="col">Select</th>}
+                <th scope="col">Request</th>
+                <th scope="col">Customer</th>
+                <th scope="col">Order</th>
+                <th scope="col">Status</th>
+                <th scope="col">Created</th>
+              </tr>
+            </thead>
+            <tbody>
+              {queue.items.map((item) => (
+                <tr key={item.id}>
+                  {bulk && (
+                    <td>
+                      {(item.status === "Approved" || item.status === "Received") && (
+                        <input type="checkbox" name="ids" value={item.id} aria-label={`Select return ${item.id}`} />
+                      )}
+                    </td>
+                  )}
+                  <td>
+                    <Link href={`/staff/returns/${item.id}`}>Return {item.id}</Link>
+                    {item.isSpecialCase && <SpecialLabel />}
+                  </td>
+                  <td>{item.customerName}</td>
+                  <td>{item.orderId}</td>
+                  <td>
+                    <StatusBadge status={item.status} />
+                  </td>
+                  <td>{formatDateTime(item.createdAt)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+      <div className="box-footer clearfix">
+        <span className="pull-left text-muted">
+          Page {queue.page} of {queue.pageCount} ({queue.total} requests)
+        </span>
+        <nav aria-label="Pages">
+          <ul className="pagination pagination-sm no-margin pull-right">
+            <li className={queue.page > 1 ? undefined : "disabled"}>
+              {queue.page > 1 ? <Link href={href(queue.page - 1)}>« Newer</Link> : <span>« Newer</span>}
+            </li>
+            <li className={queue.page < queue.pageCount ? undefined : "disabled"}>
+              {queue.page < queue.pageCount ? <Link href={href(queue.page + 1)}>Older »</Link> : <span>Older »</span>}
+            </li>
+          </ul>
+        </nav>
+      </div>
+    </div>
+  );
 
   return (
     <Page title="Return queue">
@@ -51,59 +117,7 @@ export default async function QueuePage({ searchParams }: { searchParams: Promis
         {queue.search && <Link href={queue.status ? { pathname: "/staff", query: { status: queue.status } } : "/staff"}>Clear</Link>}
       </form>
 
-      <div className="box box-primary">
-        <div className="box-header with-border">
-          <h2 className="box-title">{queue.total} requests</h2>
-        </div>
-        {queue.items.length === 0 ? (
-          <div className="box-body">{queue.search ? `No requests match "${queue.search}".` : "No requests here."}</div>
-        ) : (
-          <div className="box-body table-responsive no-padding">
-            <table className="table table-hover table-striped">
-              <thead>
-                <tr>
-                  <th scope="col">Request</th>
-                  <th scope="col">Customer</th>
-                  <th scope="col">Order</th>
-                  <th scope="col">Status</th>
-                  <th scope="col">Created</th>
-                </tr>
-              </thead>
-              <tbody>
-                {queue.items.map((item) => (
-                  <tr key={item.id}>
-                    <td>
-                      <Link href={`/staff/returns/${item.id}`}>Return {item.id}</Link>
-                      {item.isSpecialCase && <SpecialLabel />}
-                    </td>
-                    <td>{item.customerName}</td>
-                    <td>{item.orderId}</td>
-                    <td>
-                      <StatusBadge status={item.status} />
-                    </td>
-                    <td>{formatDateTime(item.createdAt)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-        <div className="box-footer clearfix">
-          <span className="pull-left text-muted">
-            Page {queue.page} of {queue.pageCount} ({queue.total} requests)
-          </span>
-          <nav aria-label="Pages">
-            <ul className="pagination pagination-sm no-margin pull-right">
-              <li className={queue.page > 1 ? undefined : "disabled"}>
-                {queue.page > 1 ? <Link href={href(queue.page - 1)}>« Newer</Link> : <span>« Newer</span>}
-              </li>
-              <li className={queue.page < queue.pageCount ? undefined : "disabled"}>
-                {queue.page < queue.pageCount ? <Link href={href(queue.page + 1)}>Older »</Link> : <span>Older »</span>}
-              </li>
-            </ul>
-          </nav>
-        </div>
-      </div>
+      {bulk ? <BulkForm>{list}</BulkForm> : list}
     </Page>
   );
 }

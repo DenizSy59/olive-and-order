@@ -7,7 +7,7 @@ import { type Executor, inTransaction } from "../repositories/db";
 import * as ordersRepo from "../repositories/orders";
 import * as records from "../repositories/records";
 import * as returnsRepo from "../repositories/returns";
-import { ChangeStatusSchema, CreateReturnSchema, IdSchema, InspectionSchema, NoteSchema, PageSchema, parseInput, SearchSchema, ShipmentSchema } from "../schemas";
+import { BulkReceiveSchema, ChangeStatusSchema, CreateReturnSchema, IdSchema, InspectionSchema, NoteSchema, PageSchema, parseInput, SearchSchema, ShipmentSchema } from "../schemas";
 import { requireOrderOwner, requireRole, requireViewer } from "./access";
 import { getWindowDays } from "./settings";
 
@@ -225,6 +225,43 @@ export async function inspect(viewer: Viewer | null, rawId: unknown, raw: unknow
     await returnsRepo.setStatus(id, "Inspected", tx);
     await records.addHistory({ returnId: id, fromStatus: request.status, toStatus: "Inspected", changedBy: user.id }, tx);
   });
+}
+
+/**
+ * Several returns that arrived in good condition. Each one is saved on its own,
+ * all or nothing, so one that cannot be updated does not stop the others.
+ */
+export async function receiveAsOk(viewer: Viewer | null, raw: unknown) {
+  const user = requireRole(viewer, "warehouse");
+  const { ids } = parseInput(BulkReceiveSchema, raw);
+  const done: number[] = [];
+  const failed: { id: number; message: string }[] = [];
+
+  for (const id of new Set(ids)) {
+    try {
+      await inTransaction(async (tx) => {
+        const request = await returnsRepo.lockById(id, tx);
+        if (!request) throw new AppError(404, "That return request does not exist.");
+        let status = request.status;
+        const moveTo = async (to: ReturnStatus) => {
+          const check = checkTransition(status, to, user.role, request.isSpecialCase);
+          if (!check.ok) throw new AppError(check.status, check.message);
+          await returnsRepo.setStatus(id, to, tx);
+          await records.addHistory({ returnId: id, fromStatus: status, toStatus: to, changedBy: user.id }, tx);
+          status = to;
+        };
+        // one that was already marked received only needs its inspection
+        if (status !== "Received") await moveTo("Received");
+        for (const line of await returnsRepo.lines(id, tx)) await returnsRepo.setInspection(line.id, "resellable", tx);
+        await moveTo("Inspected");
+      });
+      done.push(id);
+    } catch (err) {
+      if (!(err instanceof AppError)) throw err;
+      failed.push({ id, message: err.message });
+    }
+  }
+  return { done, failed };
 }
 
 /** The customer changed their mind. Possible only while nobody has decided. */
