@@ -1,9 +1,8 @@
 import "server-only";
-import { z } from "zod";
 import { AppError } from "../errors";
 import { isInsideWindow, todayIso, windowMessage } from "../domain/eligibility";
 import { checkTransition } from "../domain/status";
-import { REASON_LABELS, STATUSES, type Viewer } from "../domain/types";
+import { REASON_LABELS, type ReturnStatus, STATUSES, type Viewer } from "../domain/types";
 import { type Executor, inTransaction } from "../repositories/db";
 import * as ordersRepo from "../repositories/orders";
 import * as records from "../repositories/records";
@@ -14,6 +13,8 @@ import { getWindowDays } from "./settings";
 
 export const QUEUE_PAGE_SIZE = 5;
 const STAFF = ["support", "warehouse", "admin"] as const;
+// the warehouse only sees requests it will receive, is checking or has checked
+const WAREHOUSE_STATUSES = ["Approved", "Received", "Inspected"] as const;
 
 export async function createReturn(viewer: Viewer | null, raw: unknown) {
   requireViewer(viewer);
@@ -333,12 +334,15 @@ export async function getStaffView(viewer: Viewer | null, rawId: unknown) {
 }
 
 export async function listQueue(viewer: Viewer | null, query: { page?: unknown; status?: unknown; q?: unknown }) {
-  requireRole(viewer, ...STAFF);
-  const status = z.enum(STATUSES).safeParse(query.status).data; // unknown text means "all"
+  const { role } = requireRole(viewer, ...STAFF);
+  const only = role === "warehouse" ? WAREHOUSE_STATUSES : undefined;
+  const statuses: readonly ReturnStatus[] = only ?? STATUSES;
+  // unknown text, or a status this role does not list, means "all"
+  const status = statuses.find((s) => s === query.status);
   const page = PageSchema.parse(query.page ?? 1);
   const search = SearchSchema.parse(query.q ?? "");
-  const { items, total } = await returnsRepo.listQueue({ page, pageSize: QUEUE_PAGE_SIZE, status, search });
-  return { items, total, page, status, search, pageCount: Math.max(1, Math.ceil(total / QUEUE_PAGE_SIZE)) };
+  const { items, total } = await returnsRepo.listQueue({ page, pageSize: QUEUE_PAGE_SIZE, status, search, only });
+  return { items, total, page, status, statuses, search, pageCount: Math.max(1, Math.ceil(total / QUEUE_PAGE_SIZE)) };
 }
 
 export async function reasonReport(viewer: Viewer | null, now = new Date()) {

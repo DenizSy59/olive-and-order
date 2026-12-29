@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getViewer } from "@/lib/auth/session";
-import { STATUSES } from "@/lib/domain/types";
 import { listQueue } from "@/lib/services/returns";
 import { Page, Problem, SpecialLabel, StatusBadge } from "../_components/ui";
 import { formatDateTime } from "../_lib/format";
@@ -34,7 +33,7 @@ export default async function QueuePage({ searchParams }: { searchParams: Promis
         <Link href={queue.search ? { pathname: "/staff", query: { q: queue.search } } : "/staff"} className={`btn btn-sm btn-flat ${queue.status ? "btn-default" : "btn-primary"}`} aria-current={queue.status ? undefined : "page"}>
           All
         </Link>{" "}
-        {STATUSES.map((status) => (
+        {queue.statuses.map((status) => (
           <Link key={status} href={href(1, status)} className={`btn btn-sm btn-flat ${queue.status === status ? "btn-primary" : "btn-default"}`} aria-current={queue.status === status ? "page" : undefined}>
             {status}
           </Link>

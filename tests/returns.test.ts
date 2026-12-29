@@ -8,7 +8,7 @@ import { returnedQuantities } from "@/lib/repositories/orders";
 import { listQueue } from "@/lib/repositories/returns";
 import { openWithLookupCode } from "@/lib/services/auth";
 import { getOrderForViewer } from "@/lib/services/orders";
-import { addNote, changeStatus, createReturn, deleteReturn, getCustomerView, inspect, getStaffView, sendBack, updateReturn } from "@/lib/services/returns";
+import { addNote, changeStatus, createReturn, deleteReturn, getCustomerView, inspect, getStaffView, listQueue as staffQueue, sendBack, updateReturn } from "@/lib/services/returns";
 import { setWindowDays } from "@/lib/services/settings";
 import { seed } from "../scripts/db.mjs";
 import { testUrl } from "./test-db";
@@ -48,6 +48,17 @@ describe("repositories", () => {
     expect(byName.length).toBeGreaterThan(0);
     expect(byName.every((i) => i.customerName === "Elif Yilmaz")).toBe(true);
     expect(await find("nobody")).toEqual([]);
+  });
+
+  it("shows the warehouse only approved, received and inspected requests", async () => {
+    const all = await staffQueue(warehouse, {});
+    expect(all.statuses).toEqual(["Approved", "Received", "Inspected"]);
+    expect(all.total).toBe(4); // two approved, one received, one inspected in the sample data
+    expect(all.items.every((i) => all.statuses.includes(i.status))).toBe(true);
+    // a status typed into the address does not widen the list
+    expect((await staffQueue(warehouse, { status: "Requested" })).total).toBe(4);
+    expect((await staffQueue(warehouse, { q: "1801" })).total).toBe(0);
+    expect((await staffQueue(support, {})).total).toBe(9);
   });
 
   it("adds up returned quantities and skips rejected requests, also after closing", async () => {

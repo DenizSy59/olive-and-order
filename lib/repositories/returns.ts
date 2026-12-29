@@ -115,7 +115,7 @@ export async function listForOrder(orderId: number) {
 }
 
 /** One page of the staff queue, newest first, plus the total for the pager. */
-export async function listQueue({ page, pageSize, status, search }: { page: number; pageSize: number; status?: ReturnStatus; search?: string }) {
+export async function listQueue({ page, pageSize, status, search, only }: { page: number; pageSize: number; status?: ReturnStatus; search?: string; only?: readonly ReturnStatus[] }) {
   // digits (with or without "#") are an order number, anything else is part of a customer's name
   const digits = search?.replace(/^#/, "") ?? "";
   const match = !search
@@ -123,7 +123,9 @@ export async function listQueue({ page, pageSize, status, search }: { page: numb
     : /^\d{1,9}$/.test(digits)
       ? { orderId: Number(digits) }
       : { order: { customer: { name: { contains: search, mode: "insensitive" as const } } } };
-  const where = { ...(status ? { status } : {}), ...match };
+  // `only` limits the list to the statuses a role works with
+  const wanted = status ?? (only && { in: [...only] });
+  const where = { ...(wanted ? { status: wanted } : {}), ...match };
   const [rows, total] = await Promise.all([
     getDb().returnRequest.findMany({
       where,
